@@ -67,7 +67,18 @@ rustc --version && cargo --version &&
 npm ci --ignore-scripts --no-audit --no-fund
 ```
 
-After preflight and installation succeed, run only the appropriate native bundle command:
+After preflight and installation succeed, run these pre-package checks from
+`desktop/`. If any command fails, stop before packaging:
+
+```sh
+npm run --no-if-present check &&
+npm run --no-if-present build &&
+cargo fmt --all --check &&
+cargo clippy --workspace --all-targets --locked -- -D warnings &&
+cargo run -p workflow-engine --locked --bin export-types -- --check
+```
+
+Then run only the appropriate native bundle command:
 
 ```sh
 # Ubuntu 24.04 x86_64 native host, RELEASE (no --debug):
@@ -82,9 +93,10 @@ The configured `beforeBuildCommand` builds bundled Vite assets. Explicit targets
 place artifacts under `desktop/target/<target>/release/bundle/{deb,dmg}/`; default native builds
 without `--target` use `desktop/target/release/`. Inspect actual filenames rather
 than guessing them. Do not execute a stale artifact if a command fails. The
-shared `npm run verify` source gate is documented in [checks.md](checks.md) and
-reported separately from native debug packaging on CI. Neither compilation nor
-packaging establishes installation, rendering or manual native interaction acceptance.
+shared source gate in [checks.md](checks.md) also runs the aggregate test suite;
+it is reported separately from native debug packaging on CI and is not part of
+the release commands above. Neither compilation nor packaging establishes
+installation, rendering or manual native interaction acceptance.
 
 ## Local installation and removal (manual, not run by the observer)
 

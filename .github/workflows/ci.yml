@@ -74,7 +74,7 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm ci --prefix desktop --ignore-scripts --no-audit --no-fund
       - name: Verify source (including the 200-case aggregate test gate)
-        run: npm run verify
+        run: npm run --no-if-present verify
       - name: Compile and package bundled desktop assets (no launch or upload)
         working-directory: desktop
         run: npm exec -- tauri build --debug --bundles ${{ matrix.bundle }}

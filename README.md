@@ -4,18 +4,14 @@ A local **desktop-only** workflow editor built with Tauri 2, Svelte 5 and a Rust
 
 ## Start from source
 
-Use a clean checkout of the intended reviewed revision; preserve local edits. Put the exact Node from [`.node-version`](.node-version) and npm from [`package.json`](package.json)'s `packageManager` on `PATH`. Provision pinned Rust **1.99.1** and native Tauri prerequisites first. On macOS 15+ these include Xcode command-line tools; Ubuntu 24.04 needs the [distribution guide's native development libraries](desktop/docs/distribution.md#build-explicitly-on-a-native-host). Nothing installs them automatically.
+Use a clean checkout of the intended reviewed revision; preserve local edits.
 
 ```sh
 git clone https://github.com/tehioant/workflow-factory.git
 cd workflow-factory
-node desktop/scripts/verify-source.mjs --toolchain-only &&
-npm ci --ignore-scripts --no-audit --no-fund &&
-npm ci --prefix desktop --ignore-scripts --no-audit --no-fund &&
-npm start
 ```
 
-`npm start` opens the native desktop development app using bundled assets. Its synchronous prelaunch hook builds the frontend before Tauri starts; `--no-dev-server` prevents the CLI's default loopback server. No URL needs opening and no navigation/CSP exception is added. Repeat with `npm start`; frontend changes require rebuilding/restarting, not a web dev server. This is guidance, **not fresh native launch evidence**. Installed local deb/dmg packages launch through their app/menu entry without Node or npm; see [distribution](desktop/docs/distribution.md).
+Follow the [pinned toolchain and frozen install instructions](desktop/docs/checks.md#toolchain-and-installs), then run `npm start` from the repository root. This opens the native desktop development app using bundled assets. Its synchronous prelaunch hook builds the frontend before Tauri starts; `--no-dev-server` prevents the CLI's default loopback server. No URL needs opening and no navigation/CSP exception is added. Repeat with `npm start`; frontend changes require rebuilding/restarting, not a web dev server. This is guidance, **not fresh native launch evidence**. Installed local deb/dmg packages launch through their app/menu entry without Node or npm; see [distribution](desktop/docs/distribution.md).
 
 ## Editing and retained views
 
@@ -44,7 +40,7 @@ Private `definitions.sqlite3`, adjacent backups/journals and webview preferences
 
 ## Development and delivery status
 
-After the toolchain preflight and frozen installs above, use `npm run verify` from the repository root **only when the complete inherited suite is admitted for execution**. It runs the same blocking source checks as CI without opening the app or starting a Run. `npm run check` remains the Svelte/TypeScript check (`typecheck` is its alias); `npm run build` only builds the frontend assets.
+After the toolchain preflight and frozen installs, use `npm run --no-if-present verify` from the repository root **only when the complete inherited suite is admitted for execution**. It runs the same blocking source checks as CI without opening the app or starting a Run. `npm run check` remains the Svelte/TypeScript check (`typecheck` is its alias); `npm run build` only builds the frontend assets.
 
 The [verification guide](desktop/docs/checks.md) documents the **200-case aggregate ceiling**, focused local subsets, and exact-candidate CI requirements. A local subset is not the full gate. The historical PR56-only remote-CI exception does not authorize new CI or local full-suite/services/containers/auth/model/native GUI activity.
 

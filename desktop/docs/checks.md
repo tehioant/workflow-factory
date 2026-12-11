@@ -17,10 +17,10 @@ npm ci --prefix desktop --ignore-scripts --no-audit --no-fund
 With the dependencies installed, **only when execution of the complete inherited suite is authorized**:
 
 ```sh
-npm run verify
+npm run --no-if-present verify
 ```
 
-The same command runs on CI. It verifies the toolchain, then requires frontend typechecking (`npm run check`), asset build (`npm run build`), Rust formatting, locked blocking Clippy over all targets, locked generated transport consistency, and the canonical root `npm test`, in that order. Tauri embeds the built frontend, so assets must exist before Clippy checks the native test target. A failed or missing command stops verification. This command does not launch the app, start a Run, or create a package. CI reports native debug packaging in a separate step.
+The same command runs on CI. It verifies the npm CLI that launched it, then uses that CLI for the `desktop/` typecheck and asset build scripts and the canonical root `test` script. The required order is typecheck, asset build, Rust formatting, locked blocking Clippy over all targets, locked generated transport consistency, and the root tests. Tauri embeds the built frontend, so assets must exist before Clippy checks the native test target. A failed or missing stage stops verification, even if npm is configured to allow missing scripts. This command does not launch the app, start a Run, or create a package. CI reports native debug packaging in a separate step.
 
 The combined runner (`desktop/scripts/check-tests.mjs`) parses direct literal registrations in root `test/` and `desktop/test/`, compiles all workspace test harnesses, and asks each native harness for `--list`. It requires at most **200 combined unique cases before execution**. It then runs the root, frontend and Rust suites and reconciles pass counts with discovery; skips/todos/ignored cases are refused. Keep registrations direct and names literal. Counting cases cannot enforce the no-journey policy; inspect fixture boundaries before admitting execution.
 
