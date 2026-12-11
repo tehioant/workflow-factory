@@ -7,7 +7,7 @@ The engine provides read-only Docker probes and an explicit setup **plan**, not 
 - Trusted **rootful Docker Engine 28+**, Linux daemon. Windows engines and rootless engines are unsupported. Version is a capability expectation, not an isolation measurement. The daemon, host kernel and socket owner are trusted; Docker access is effectively privileged host access. Labels do not authenticate malicious local images or a compromised daemon.
 - The desktop host selects **`unix:///var/run/docker.sock` on both Linux and macOS**. No user endpoint selector, home-socket resolution, TCP/SSH endpoints, implicit contexts or environment-selected sockets are exposed. On macOS, explicitly enable Docker Desktop's [Allow the default Docker socket to be used](https://docs.docker.com/desktop/settings-and-maintenance/settings/#advanced-mac-only) setting if that path is absent; the app never creates it or silently switches to the home socket. The underlying engine accepts validated absolute Unix endpoints (no parent components or control characters), but that wider module interface is not a desktop setting. A local socket forwarding to another daemon violates the trusted-local deployment assumption; the CLI cannot attest the other end's physical location.
 - CLI locations are deliberately selected, not PATH-discovered: `/usr/bin/docker` on Linux; Docker Desktop's `/usr/local/bin/docker` on macOS. Install the official CLI link there explicitly if absent; readiness never installs or changes it. The trusted CLI must support normal Docker 28+ commands.
-- Runtime tag: `workflow-factory-runtime:codex-0.166.0-v1`. Required image labels: `org.workflow-factory.runtime=1` and `org.workflow-factory.codex=0.166.0`. Codex is pinned to **0.166.0** by the existing Dockerfile. Accept exactly one inspect record and a lowercase `sha256:` plus 64-hex image ID. Capture that immutable ID in future admission snapshots; compare supplied captured IDs on recheck. Never execute a mutable tag instead of the admitted ID. The existing base `node:24-bookworm-slim` is mutable: builds are not claimed reproducible or supply-chain certified.
+- Runtime tag: `workflow-factory-runtime:codex-0.166.0-v1`. Required image labels: `org.workflow-factory.runtime=1` and `org.workflow-factory.codex=0.166.0`. Accept exactly one inspect record and a lowercase `sha256:` plus 64-hex image ID. Capture that immutable ID in future admission snapshots; compare supplied captured IDs on recheck. Never execute a mutable tag instead of the admitted ID.
 
 ## Readiness and guidance
 
@@ -23,16 +23,24 @@ The engine provides read-only Docker probes and an explicit setup **plan**, not 
 
 `Readiness` contains `{ status, message, imageId: string | null, isolation, executionReady }`. `executionReady` is **always false** in this module. `isolation` is `notChecked`, `expectedNotMeasured` or `measuredNetworkConfiguration`. Normal readiness reports only an expectation after version/image checks. `inspect_private_network` provides fresh measured Docker configuration evidence, not a live packet/egress test, a complete containment certificate or execution authorization. Its `networkUnavailable` error must be rendered using the actionable network guidance above.
 
+## Pinned image inputs
+
+- Official Node base: `docker.io/library/node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8` (OCI image index).
+- Codex **0.166.0** is installed with script-disabled `npm ci` from [the runtime lockfile](../../runtime/package-lock.json), which retains all six upstream optional platform aliases. Lockfile SHA-256: `45540ed1531c6f97769e42767a67a240847c6a5450d1b0b397afb4fff9cef8e6`.
+- Image inputs were verified for `linux/amd64` and `linux/arm64` (base descriptor `v8`). The base also lists `linux/ppc64le`, but Codex has no Linux PPC64LE package in this lock. The macOS and Windows npm aliases are retained in the lock, not supported container targets.
+
+These pins fix the input selection; they do not prove a successful build, byte-identical images, or live runtime qualification. The base digest is not the final runtime image ID used for admission.
+
 ## Explicit setup (not invoked)
 
-`Docker::setup_plan()` returns `{ program, argv, instructions }` only. From the root of the existing **reviewed repository containing runtime/Dockerfile and runtime/egress.mjs**, its Linux argv is:
+`Docker::setup_plan()` returns `{ program, argv, instructions }` only. Run its Linux argv from the root of the **reviewed checkout**; `.dockerignore` admits only `runtime/Dockerfile` and its explicit `COPY` inputs:
 
 ```text
 program: /usr/bin/docker
 argv: ["--host", "unix:///var/run/docker.sock", "build", "--file", "runtime/Dockerfile", "--tag", "workflow-factory-runtime:codex-0.166.0-v1", "."]
 ```
 
-This explicitly requested build can download the base image and npm package, consume disk/network and create a local image. It is never passed to `Process`, run at startup or run by this adapter. Review assets first; confirm labels and capture the resulting immutable ID with a later read-only recheck. Do not copy the old application runtime or silently package/build its images with the desktop editor. The adapter uses the compatible existing image/helper assets in place and does not modify them.
+This explicitly requested build can download the pinned base image and locked npm packages for the target platform, consume disk/network and create a local image. It is never passed to `Process`, run at startup or run by this adapter. Review assets first; confirm labels and capture the resulting immutable ID with a later read-only recheck. Do not copy the old application runtime or silently package/build its images with the desktop editor. The adapter uses the compatible existing image/helper assets in place and does not modify them.
 
 ## Outer-network contract for the separate execution owner
 
