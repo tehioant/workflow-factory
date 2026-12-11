@@ -1,20 +1,44 @@
 # Combined focused checks
 
-From the repository root, install declared development dependencies and build the local assets before compiling the Tauri test target:
+## Toolchain and installs
+
+Select the exact Node in [`.node-version`](../../.node-version) and npm in the root [`package.json`](../../package.json)'s `packageManager`. Use the official Node distribution for that revision (it bundles the pinned npm), or a version manager that selects the same pair on `PATH`. The `engines.node` range is a compatibility floor, not the verification pin. CI's `setup-node` reads `.node-version`, then the same preflight as contributors prints actual versions and rejects mismatches before dependency installation. Do not upgrade npm to `latest` to resolve a mismatch; restore the pinned pair.
+
+Provision the pinned [Rust toolchain](../rust-toolchain.toml) and [native Tauri prerequisites](distribution.md#build-explicitly-on-a-native-host). From the repository root:
 
 ```sh
-npm ci --ignore-scripts
-npm ci --prefix desktop --ignore-scripts
-npm --prefix desktop run build
-node desktop/scripts/check-tests.mjs --inventory-only
-npm test
+node desktop/scripts/verify-source.mjs --toolchain-only &&
+npm ci --ignore-scripts --no-audit --no-fund &&
+npm ci --prefix desktop --ignore-scripts --no-audit --no-fund
 ```
 
-The first command inventories without running test bodies. It parses direct literal Node registrations in retained `test/` and desktop `test/`, compiles all workspace test harnesses, and asks each Rust harness for `--list`. The combined unique-case count must be at most 200 **before** tests run. The second invocation runs those focused suites and reconciles their actual pass totals with discovery; skips/todos/ignored cases are refused. Generated Rust test targets are included. Keep test registrations direct and names literal; do not hide additional cases in wrappers or parameterization. Source review remains necessary to enforce the no-journey policy; an inventory gate cannot classify test semantics.
+## Shared source verification
 
-Optional `--output /absolute/path/receipt.json` saves the checkout, HEAD, exact inventory and completed counts. The script resolves the repository from its own location, not a workstation-specific path. `--inventory-only` receipts explicitly state that execution did not occur. The caller must keep source stable during verification and bind the receipt to the reviewed tree; a dirty-tree run is not final-commit evidence.
+With the dependencies installed, **only when execution of the complete inherited suite is authorized**:
 
-CI uses the same root `npm test` combined gate and forwarded root check/build commands. Local execution remains restricted to admitted focused selections; `--inventory-only` compiles/runs native harness listing and is not a source-only preflight. Existing PR56-only remote CI is separately admitted, not a local full-suite exception. Ubuntu 24.04 x86_64 and macOS 15 arm64 retain five-minute job limits. The macOS 15 Intel job has an explicitly approved ten-minute limit for cold pinned-toolchain setup and native compilation; no other job or test limit is increased. All discovered focused checks, the 200-case cap and all three native targets remain required. Native debug packages are compiled but never launched, uploaded or released. No signing purchase, authentication, Docker call or model work is performed. A workflow file is not evidence that those target jobs have passed; local-only branches have no remote CI receipt. Report any exceeded budget honestly rather than silently increasing it or weakening coverage.
+```sh
+npm run --no-if-present verify
+```
+
+The same command runs on CI. It verifies the npm CLI that launched it, then uses that CLI for the `desktop/` typecheck and asset build scripts and the canonical root `test` script. The required order is typecheck, asset build, Rust formatting, locked blocking Clippy over all targets, locked generated transport consistency, and the root tests. Tauri embeds the built frontend, so assets must exist before Clippy checks the native test target. A failed or missing stage stops verification, even if npm is configured to allow missing scripts. This command does not launch the app, start a Run, or create a package. CI reports native debug packaging in a separate step.
+
+The combined runner (`desktop/scripts/check-tests.mjs`) parses direct literal registrations in root `test/` and `desktop/test/`, compiles all workspace test harnesses, and asks each native harness for `--list`. It requires at most **200 combined unique cases before execution**. It then runs the root, frontend and Rust suites and reconciles pass counts with discovery; skips/todos/ignored cases are refused. Keep registrations direct and names literal. Counting cases cannot enforce the no-journey policy; inspect fixture boundaries before admitting execution.
+
+The combined runner accepts `--output /absolute/path/receipt.json` for checkout, HEAD, exact inventory and completed counts. `--inventory-only` still compiles and invokes native test harnesses for discovery; its receipt does not record passed test bodies. It is not a source-only preflight. Keep source stable during verification and bind evidence to a clean reviewed tree; dirty-tree evidence does not qualify a final commit.
+
+For restricted local work, run only admitted primitives or explicitly selected tests (for example `node --test --test-reporter=tap test/verify-source.test.mjs`). Label the evidence a **subset** with exact commands and paths. Neither a subset nor the toolchain preflight satisfies the CI gate. The historical PR56-only exception is not authorization for new remote CI or a local full-suite run.
+
+## CI jobs and exact-candidate merge gate
+
+Ubuntu 24.04 x86_64 and macOS 15 arm64 retain five-minute job limits. The macOS 15 Intel job has a ten-minute limit for cold pinned-toolchain setup and native compilation only. All three native targets, the full source step and separate native debug packaging step are required. No package is launched, uploaded or released. Report any exceeded budget rather than raising it, filtering tests or sharding.
+
+**Settings handoff only; no rule is activated by this source change.** Once remote CI is separately authorized, retain the workflow run ID/attempt tied to the exact reviewed PR head. The default `pull_request` checkout tests GitHub's merge ref, not a bare head checkout. Record the tested merge SHA, verify that it combines the reviewed head and current `main`, and compare its tree with the reviewed integration tree. If either head or base changes, qualify a fresh reviewed candidate and run; do not reuse an old result. Confirm the run and each of the following jobs completed with `success`, including both the `Verify source (including the 200-case aggregate test gate)` and `Compile and package bundled desktop assets (no launch or upload)` steps:
+
+- `Focused checks and local package (ubuntu-24.04)`
+- `Focused checks and local package (macos-15)`
+- `Focused checks and local package (macos-15-intel)`
+
+Verify the actual check-run contexts and GitHub Actions source in that eligible run before applying any rule. With separate settings authorization, require pull requests and those three contexts on exactly `main`, from GitHub Actions, with the branch up to date and no bypass, using the existing plan. Read back the effective rule and recheck the exact head, tested merge, job conclusions and both required steps before an authorized merge. Missing, stale, skipped, neutral, failed or cancelled required work is not readiness, even if a status looks mergeable. If CI or settings/readback cannot be authorized or verified, keep the live gate open. An authorized merge needs its own successful `push`-to-`main` run evidence on the exact integrated commit; do not substitute the PR run.
 
 Only CI disables dev/test debug symbols and incremental compilation (`CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 CARGO_INCREMENTAL=0`) to reduce compilation and cache archive work. Debug assertions, all focused checks and native packaging remain enabled; local defaults, release profiles and toolchain pins are unchanged. The Rust cache key includes architecture and this profile policy so older symbol-heavy artifacts are not restored.
 
@@ -23,7 +47,5 @@ The dependency-only Rust cache retains registry archives/indexes, Git object dat
 The lockfile-specific key is preferred. On a lockfile change, a restore prefix may reuse dependency inputs only within the same `desktop-deps-v2`, OS, architecture, pinned Rust version and debug/incremental policy. Cargo still validates fingerprints and rebuilds changed inputs under the existing locked check/build commands; a cache match does not qualify source or skip a check. No broad cross-platform/profile fallback is allowed. Retained cache metadata can establish an eligible input, not predict native timing: exact-head and integrated runs must still finish within the existing five/five/ten-minute limits.
 
 CI installs use `--no-audit --no-fund` so advisory requests do not stall installation on each native runner. Both lockfiles are still audited once on Ubuntu in a separate non-gating step, bounded to one minute with ten-second requests and no retries. Findings or an unavailable advisory endpoint remain visible in that step; they do not suppress required checks or extend the applicable job limit.
-
-Desktop-only static source inventory is **111 registrations: 6 root helper/config checks, 36 frontend and 69 Rust**. This is not compiled native harness discovery or a completed full-suite result. Root checks retain three egress predicates (vetted DNS/address allowlist, TLS ClientHello parsing, CONNECT/SNI mismatch), two metrics predicates and one non-launching launch/config invariant. No browser suite remains; root helper checks are required and nonempty.
 
 The standalone `desktop` frontend test command does not include root helpers or Rust cases. Use the combined gate for delivery. There are no runnable Rust documentation examples at the foundation checkpoint; any future doctest or other test framework must be added to the aggregate discovery contract before adoption.

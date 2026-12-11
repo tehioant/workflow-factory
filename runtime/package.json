@@ -1,0 +1,7 @@
+{
+  "name": "workflow-factory-runtime",
+  "private": true,
+  "dependencies": {
+    "@openai/codex": "0.166.0"
+  }
+}

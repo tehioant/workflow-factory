@@ -4,13 +4,7 @@ This Tauri 2 / Rust / SQLite application is the **sole supported UI**. Svelte 5 
 
 ## Start
 
-Provision Node 24+, Rust **1.99.1** (the committed toolchain), and your platform's native [Tauri prerequisites](docs/distribution.md#build-explicitly-on-a-native-host). From the repository root:
-
-```sh
-npm ci --ignore-scripts
-npm ci --prefix desktop --ignore-scripts
-npm start
-```
+Follow the [pinned toolchain and frozen install instructions](docs/checks.md#toolchain-and-installs), then run `npm start` from the repository root.
 
 From this directory, repeat-launch with `npm start`. The pinned CLI uses `tauri dev --no-dev-server`; its `beforeDevCommand` has `wait: true` and builds assets before native startup. No web server or permissive navigation workaround is needed. This is guidance, not fresh native rendering evidence. To package explicitly without launching, use the native-host commands in [distribution](docs/distribution.md). Installed bundles need neither npm nor Node on the host.
 
@@ -35,6 +29,6 @@ No identity/schema/backend change is part of browser retirement. Old browser `wo
 
 ## Checks and remaining gates
 
-Root `npm run check` / `npm run build` forward here; root `npm test` invokes the [combined aggregate runner](docs/checks.md). Build assets before native compilation because Tauri embeds `frontendDist`. The frontend-only `npm test` is not repository-wide coverage. Static source inventory: **113 = 6 root + 38 frontend + 69 Rust source registrations**, not a compiled-harness pass.
+Root `npm run --no-if-present verify` is the [shared non-launching source check](docs/checks.md); run it only when the complete inherited suite is admitted. Root `npm run check` and `npm run build` still forward here. Assets must be built before native compilation because Tauri embeds `frontendDist`. The desktop-directory `npm test` is a frontend-only subset, not the root aggregate gate.
 
 Desktop-only integration retains the redesigned palette/appearance and all runtime/native/security source behavior. The stale queue-capacity case is split between actual QueuePanel and Settings QueueCapacity owners. Focused receipts and exact source pins are external under `/home/ops/reports/workflow-factory-desktop-only-integration/`; no local canonical suite/native launch/service/container/auth/model action is claimed. Final independent review, exact-head CI on Ubuntu 24.04 and macOS 15 arm64/Intel, and manual macOS launch/edit/save/reopen/appearance/shutdown/retained-view interaction remain separately required. Historical native/resource observations are not new candidate acceptance.

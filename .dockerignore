@@ -1,4 +1,8 @@
 **
-!runtime/
 !runtime/Dockerfile
+!runtime/package.json
+!runtime/package-lock.json
 !runtime/egress.mjs
+!runtime/keeper.mjs
+!runtime/keeper-protocol.mjs
+!runtime/capture-artifacts.mjs

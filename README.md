@@ -4,17 +4,14 @@ A local **desktop-only** workflow editor built with Tauri 2, Svelte 5 and a Rust
 
 ## Start from source
 
-Use a clean checkout of the intended reviewed revision; preserve local edits. Provision Node **24+**, npm, pinned Rust **1.99.1** and native Tauri prerequisites first. On macOS 15+ these include Xcode command-line tools; Ubuntu 24.04 needs the [distribution guide's native development libraries](desktop/docs/distribution.md#build-explicitly-on-a-native-host). Nothing installs them automatically.
+Use a clean checkout of the intended reviewed revision; preserve local edits.
 
 ```sh
 git clone https://github.com/tehioant/workflow-factory.git
 cd workflow-factory
-npm ci --ignore-scripts
-npm ci --prefix desktop --ignore-scripts
-npm start
 ```
 
-`npm start` opens the native desktop development app using bundled assets. Its synchronous prelaunch hook builds the frontend before Tauri starts; `--no-dev-server` prevents the CLI's default loopback server. No URL needs opening and no navigation/CSP exception is added. Repeat with `npm start`; frontend changes require rebuilding/restarting, not a web dev server. This is guidance, **not fresh native launch evidence**. Installed local deb/dmg packages launch through their app/menu entry without Node or npm; see [distribution](desktop/docs/distribution.md).
+Follow the [pinned toolchain and frozen install instructions](desktop/docs/checks.md#toolchain-and-installs), then run `npm start` from the repository root. This opens the native desktop development app using bundled assets. Its synchronous prelaunch hook builds the frontend before Tauri starts; `--no-dev-server` prevents the CLI's default loopback server. No URL needs opening and no navigation/CSP exception is added. Repeat with `npm start`; frontend changes require rebuilding/restarting, not a web dev server. This is guidance, **not fresh native launch evidence**. Installed local deb/dmg packages launch through their app/menu entry without Node or npm; see [distribution](desktop/docs/distribution.md).
 
 ## Editing and retained views
 
@@ -43,13 +40,8 @@ Private `definitions.sqlite3`, adjacent backups/journals and webview preferences
 
 ## Development and delivery status
 
-```sh
-npm run check       # desktop Svelte/TypeScript; typecheck is an alias
-npm run build       # desktop production frontend assets
-# Only when the complete inherited suite is admitted for execution:
-npm test            # retained root + desktop frontend + compiled Rust aggregate gate
-```
+After the toolchain preflight and frozen installs, use `npm run --no-if-present verify` from the repository root **only when the complete inherited suite is admitted for execution**. It runs the same blocking source checks as CI without opening the app or starting a Run. `npm run check` remains the Svelte/TypeScript check (`typecheck` is its alias); `npm run build` only builds the frontend assets.
 
-The [combined runner](desktop/docs/checks.md) discovers retained tests, enforces the **200-case aggregate ceiling**, rejects incomplete cases and reconciles executed counts. Desktop-only static inventory: **111 registrations = 6 root helper/config + 36 frontend + 69 Rust source registrations**. Static counting is not native harness discovery or a full-suite pass. Ordinary local checks remain unit/small mounted selections; inherited journeys were not run locally. The existing PR56-only remote-CI exception does not authorize local full-suite/services/containers/auth/model/native GUI activity.
+The [verification guide](desktop/docs/checks.md) documents the **200-case aggregate ceiling**, focused local subsets, and exact-candidate CI requirements. A local subset is not the full gate. The historical PR56-only remote-CI exception does not authorize new CI or local full-suite/services/containers/auth/model/native GUI activity.
 
 [Workspace status](desktop/docs/canvas-workspace.md) distinguishes historical redesign/light-theme evidence from this integration. Final independent review, exact-head Ubuntu/macOS CI and macOS manual native launch/edit/save/reopen/appearance/shutdown/retained-view checks remain delivery gates; no merge/release or new native pass is claimed. Preserve the [design system](DESIGN.md), [spec](docs/specs/canvas-first-redesign.md), [illustrative concepts](docs/design/canvas-first/README.md) and bundled legal notices. [Desktop resources](desktop/docs/resources.md) are candidate/platform-specific; [the retired Node-server report](RESOURCE_REPORT.md) is historical only.
