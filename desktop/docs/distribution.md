@@ -45,9 +45,9 @@ size and SHA-256. Never label an old target-directory binary as a new build.
 
 - Rust **1.99.1**, minimal profile plus rustfmt/clippy, is selected by
   `desktop/rust-toolchain.toml`. Do not replace it with floating `stable`.
-- Node **24** is build tooling only; record the exact patch and npm version used.
-  CI pins the major, not a patch-level Node/npm environment. `npm ci` consumes the
-  committed `desktop/package-lock.json`; Tauri CLI is exactly **2.12.4** in
+- Node is build tooling only. Select the same [exact Node/npm pair as CI](checks.md#toolchain-and-installs)
+  and record the versions from its preflight. `npm ci` consumes the committed
+  `desktop/package-lock.json`; Tauri CLI is exactly **2.12.4** in
   `desktop/package.json`. Do not use a global/latest Tauri CLI.
 - Cargo dependencies are committed in `desktop/Cargo.lock`; use `--locked` for
   direct Cargo checks. Retain lockfiles unchanged after bundling.
@@ -59,16 +59,17 @@ size and SHA-256. Never label an old target-directory binary as a new build.
   record `xcodebuild -version` / `xcrun --show-sdk-version`. WKWebView comes from
   the OS; do not bundle Chromium or substitute Linux WebKit numbers.
 
-From the repository's `desktop/` directory, after those prerequisites are present:
+From the repository's `desktop/` directory, check prerequisites and install locked dependencies:
 
 ```sh
-node --version; npm --version; rustc --version; cargo --version
-npm ci --ignore-scripts
-npm run check
-npm run build # Tauri's generate_context! needs these local assets during checks
-cargo fmt --all --check
-cargo clippy --workspace --all-targets --locked -- -D warnings
-cargo run -p workflow-engine --locked --bin export-types -- --check
+node scripts/verify-source.mjs --toolchain-only &&
+rustc --version && cargo --version &&
+npm ci --ignore-scripts --no-audit --no-fund
+```
+
+After preflight and installation succeed, run only the appropriate native bundle command:
+
+```sh
 # Ubuntu 24.04 x86_64 native host, RELEASE (no --debug):
 npm exec -- tauri build --bundles deb --target x86_64-unknown-linux-gnu
 # macOS 15 Apple Silicon native host, local ad-hoc signing only:
@@ -77,14 +78,13 @@ APPLE_SIGNING_IDENTITY=- npm exec -- tauri build --bundles dmg --target aarch64-
 APPLE_SIGNING_IDENTITY=- npm exec -- tauri build --bundles dmg --target x86_64-apple-darwin
 ```
 
-Run only the one platform-appropriate bundle command. Its configured
-`beforeBuildCommand` builds bundled Vite assets. Explicit targets place artifacts
-under `desktop/target/<target>/release/bundle/{deb,dmg}/`; default native builds
+The configured `beforeBuildCommand` builds bundled Vite assets. Explicit targets
+place artifacts under `desktop/target/<target>/release/bundle/{deb,dmg}/`; default native builds
 without `--target` use `desktop/target/release/`. Inspect actual filenames rather
 than guessing them. Do not execute a stale artifact if a command fails. The
-canonical focused checks/count gate is documented in [checks.md](checks.md);
-this observation source adds no routine test cases. Compilation/package creation
-is separate from installation, rendering and manual native interaction acceptance.
+shared `npm run verify` source gate is documented in [checks.md](checks.md) and
+reported separately from native debug packaging on CI. Neither compilation nor
+packaging establishes installation, rendering or manual native interaction acceptance.
 
 ## Local installation and removal (manual, not run by the observer)
 
