@@ -36,6 +36,7 @@ test('matching Node and npm report versions and run the complete required source
   assert.equal(verifySource({ nodeVersion, npmExecPath, run }), 0);
   assert.deepEqual(calls, [
     lifecycleProbe,
+    [process.execPath, [npmExecPath, 'run', '--no-if-present', 'lint'], root],
     [process.execPath, [npmExecPath, 'run', '--no-if-present', 'check'], desktop],
     [process.execPath, [npmExecPath, 'run', '--no-if-present', 'build'], desktop],
     ['cargo', ['fmt', '--all', '--check'], desktop],
@@ -59,9 +60,11 @@ test('Node and npm mismatches refuse admission before any source stage', t => {
 
 test('required stage failures preserve exit status and stop; missing commands also fail closed', t => {
   const outcomes = [{ status: 17 }, { status: null, error: new Error('spawn cargo ENOENT') }];
+  let lintStatus = 2;
   let checkMissing = true;
   const { calls, run, error } = fakeRunner(t, (_program, args) => {
     if (args[0] === '--version') return versionResult;
+    if (args.at(-1) === 'lint') return { status: lintStatus };
     if (args.at(-1) === 'check' && checkMissing) return { status: 1 };
     if (args[0] === 'clippy') return outcomes.shift();
     return ok;
@@ -69,20 +72,26 @@ test('required stage failures preserve exit status and stop; missing commands al
   const options = { nodeVersion, npmExecPath: '', run };
   const prefix = [
     versionProbe,
+    ['npm', ['run', '--no-if-present', 'lint'], root],
     ['npm', ['run', '--no-if-present', 'check'], desktop],
     ['npm', ['run', '--no-if-present', 'build'], desktop],
     ['cargo', ['fmt', '--all', '--check'], desktop],
     ['cargo', ['clippy', '--workspace', '--all-targets', '--locked', '--', '-D', 'warnings'], desktop],
   ];
-  assert.equal(verifySource(options), 1);
+  assert.equal(verifySource(options), 2);
   assert.deepEqual(calls.splice(0), prefix.slice(0, 2));
-  assert.match(error.mock.calls[0].arguments[0], /npm run --no-if-present check.*exit 1/);
+  assert.match(error.mock.calls[0].arguments[0], /npm run --no-if-present lint.*exit 2/);
+
+  lintStatus = 0;
+  assert.equal(verifySource(options), 1);
+  assert.deepEqual(calls.splice(0), prefix.slice(0, 3));
+  assert.match(error.mock.calls[1].arguments[0], /npm run --no-if-present check.*exit 1/);
 
   checkMissing = false;
   assert.equal(verifySource(options), 17);
   assert.deepEqual(calls.splice(0), prefix);
-  assert.match(error.mock.calls[1].arguments[0], /cargo clippy.*17/);
+  assert.match(error.mock.calls[2].arguments[0], /cargo clippy.*17/);
   assert.equal(verifySource(options), 1);
   assert.deepEqual(calls, prefix);
-  assert.match(error.mock.calls[2].arguments[0], /cargo clippy.*ENOENT/);
+  assert.match(error.mock.calls[3].arguments[0], /cargo clippy.*ENOENT/);
 });

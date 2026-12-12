@@ -7,6 +7,7 @@ const script = fileURLToPath(import.meta.url);
 const root = resolve(dirname(script), '../..');
 const desktop = join(root, 'desktop');
 const stages = [
+  ['npm', ['run', '--no-if-present', 'lint'], root],
   ['npm', ['run', '--no-if-present', 'check'], desktop],
   ['npm', ['run', '--no-if-present', 'build'], desktop],
   ['cargo', ['fmt', '--all', '--check'], desktop],

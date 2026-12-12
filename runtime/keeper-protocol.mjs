@@ -234,6 +234,7 @@ export async function publishDiagnostics(store, request, checkpoint) {
 }
 export function devicePrompt(raw) {
   if (Buffer.byteLength(raw)>16384) throw Error('prompt limit');
+  // eslint-disable-next-line no-control-regex -- Strip ANSI color escapes from the device prompt.
   const text=raw.replace(/\x1b\[[0-9;]*m/g,'');
   const code=text.match(/\b[A-Z0-9]{4}-[A-Z0-9]{4}\b/);
   return text.includes('https://auth.openai.com/codex/device')&&code?{url:'https://auth.openai.com/codex/device',code:code[0]}:null;
