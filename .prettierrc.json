@@ -1,0 +1,16 @@
+{
+  "plugins": ["prettier-plugin-svelte"],
+  "singleQuote": true,
+  "printWidth": 100,
+  "embeddedLanguageFormatting": "off",
+  "overrides": [
+    {
+      "files": "*.svelte",
+      "options": {
+        "htmlWhitespaceSensitivity": "strict",
+        "embeddedLanguageFormatting": "auto",
+        "svelteAllowShorthand": false
+      }
+    }
+  ]
+}
