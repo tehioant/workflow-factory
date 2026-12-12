@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile, writeFile, mkdtemp, rm } from 'node:fs/promises';
 import { compile } from 'svelte/compiler';
 import {compileComponent} from './compile-component.ts';
+import { assertComponentProps } from './assert-component-props.ts';
 import { Window } from 'happy-dom';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -208,7 +209,7 @@ test('d14_selected_interrupted_recovery_uses_capture_without_current_definition_
 
 test('f2 mounted workflow isolation selection changes only the working copy', async()=>{
  const window=new Window();
- for(const key of ['document','Node','Element','HTMLElement','Text','Comment','Event','MouseEvent','HTMLMediaElement'])Object.defineProperty(globalThis,key,{configurable:true,value:(window as any)[key]});
+ for(const key of ['document','Node','Element','HTMLElement','Text','Comment','Event','MouseEvent','HTMLMediaElement','MutationObserver'])Object.defineProperty(globalThis,key,{configurable:true,value:(window as any)[key]});
  Object.defineProperty(globalThis,'window',{configurable:true,value:window});Object.defineProperty(globalThis,'navigator',{configurable:true,value:window.navigator});
  const {mount,unmount,flushSync}=await import(new URL('../node_modules/svelte/src/index-client.js',import.meta.url).href);
  const filename=new URL('../src/lib/IsolationSelect.svelte',import.meta.url);
@@ -223,7 +224,12 @@ test('f2 mounted workflow isolation selection changes only the working copy', as
   const select=target.querySelector('select')!;assert.equal(target.querySelector('label')!.htmlFor,select.id);assert.equal(select.value,'perRun');assert.deepEqual(Array.from(select.options).map(o=>o.value),['perRun','perBlock']);
   select.value='perBlock';select.dispatchEvent(new window.Event('change',{bubbles:true}));flushSync();
   assert.deepEqual(editor,{working:{isolation:'perBlock'},dirty:true,error:''});assert.equal(saved.isolation,'perRun');
-  const app=await readFile(new URL('../src/App.svelte',import.meta.url),'utf8');assert.match(app,/<DefinitionProperties definition={editor.working}/);assert.match(app,/working: definition, dirty: true/);const properties=await readFile(new URL('../src/lib/DefinitionProperties.svelte',import.meta.url),'utf8');assert.match(properties,/<IsolationSelect value={definition.isolation}/);assert.match(properties,/onchange\(\{ \.\.\.definition, isolation \}\)/);
+  const app = await readFile(new URL('../src/App.svelte', import.meta.url), 'utf8');
+  assertComponentProps(app, 'DefinitionProperties', { definition: 'editor.working', onchange: 'changeDefinition' });
+  assert.match(app, /working: definition, dirty: true/);
+  const properties = await readFile(new URL('../src/lib/DefinitionProperties.svelte', import.meta.url), 'utf8');
+  assertComponentProps(properties, 'IsolationSelect', { value: 'definition.isolation' });
+  assert.match(properties, /onchange\(\{ \.\.\.definition, isolation \}\)/);
  }finally{if(component)await unmount(component);await rm(directory,{recursive:true,force:true});window.happyDOM.abort();}
 });
 
@@ -254,7 +260,10 @@ test('queued and active runs project scoped capacity and admission errors', asyn
   await new Promise(resolve=>setImmediate(resolve));
   await tick();await settle();assert.equal(reads,2);assert.deepEqual(writes,[],'queue polling is read-only');
   await unmount(component);component=null;assert.equal(target.textContent,'');
-  const app=await readFile(new URL('../src/App.svelte',import.meta.url),'utf8');assert.match(app,/<QueuePanel \{commands\} onselect=\{selectQueued\} admissionError=\{runError\}/);assert.match(app,/value.id !== entry.id/);assert.match(app,/activeInspectionWorkflow = entry.definitionId/);
+  const app = await readFile(new URL('../src/App.svelte', import.meta.url), 'utf8');
+  assertComponentProps(app, 'QueuePanel', { commands: 'commands', onselect: 'selectQueued', admissionError: 'runError' });
+  assert.match(app, /value.id !== entry.id/);
+  assert.match(app, /activeInspectionWorkflow = entry.definitionId/);
  }finally{globalThis.setTimeout=realSet;globalThis.clearTimeout=realClear;if(component)await unmount(component);await rm(directory,{recursive:true,force:true});window.happyDOM.abort();}
 });
 
@@ -295,6 +304,7 @@ test('fhistory mounted selected capture rejects stale identities and renders onl
   await unmount(component);component=null;oldPage.resolve(page());await settle();assert.equal(target.textContent,'');
   flushSync(()=>{component=mount(Component,{target,props:{commands,definitionId:'workflow'}});});pending.at(-1).resolve({...page(),definitionId:'other'});await settle();assert.ok(target.textContent.includes('Retained run list unavailable'));
   click('Refresh history');pending.at(-1).resolve(page());await settle();click('Run a');const unmounted=pending.at(-1);await unmount(component);component=null;unmounted.resolve(capture('a'));await settle();assert.equal(target.textContent,'');
-  const app=await readFile(new URL('../src/App.svelte',import.meta.url),'utf8');assert.match(app,/<RunHistory \{commands\} definitionId=\{editor.working.id\} onselect=\{selectHistory\}/);
+  const app = await readFile(new URL('../src/App.svelte', import.meta.url), 'utf8');
+  assertComponentProps(app, 'RunHistory', { commands: 'commands', definitionId: 'editor.working.id', onselect: 'selectHistory' });
  }finally{if(component)await unmount(component);await rm(directory,{recursive:true,force:true});window.happyDOM.abort();}
 });

@@ -5,6 +5,10 @@
   import type { Commands } from './commands.ts';
   import type { HistoryPage, RunDetail } from './transport.ts';
   import { runStateLabel } from './run-presentation.ts';
+
+  const unknownScopeMessage =
+    'Some retained records cannot be scoped safely (oversized or malformed capture). They may belong to other workflows and are not listed.';
+
   let {
     commands,
     definitionId,
@@ -126,10 +130,7 @@
         >Some retained records for this workflow have unsafe identities and are unavailable. Healthy
         runs remain listed.</p
       >{/if}
-    {#if page?.unknownScopeRecords}<p role="status"
-        >Some retained records cannot be scoped safely (oversized or malformed capture). They may
-        belong to other workflows and are not listed.</p
-      >{/if}
+    {#if page?.unknownScopeRecords}<p role="status">{unknownScopeMessage}</p>{/if}
     {#if listBusy}<p role="status">Loading retained runs…</p>{/if}
     <ul
       >{#each page?.entries ?? [] as entry (entry.id)}
