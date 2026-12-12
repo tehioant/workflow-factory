@@ -9,10 +9,19 @@ dist/
 !.env.example
 !.env.sample
 !.env.template
+!.env.*.example
+!.env.*.sample
+!.env.*.template
 *.key
 *.pem
 *.p12
 *.pfx
+id_dsa
+id_ecdsa
+id_ecdsa_sk
+id_ed25519
+id_ed25519_sk
+id_rsa
 
 # Editor and OS artifacts
 .idea/

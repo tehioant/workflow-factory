@@ -8,6 +8,10 @@ export default defineConfig(
   {
     files: ['runtime/**/*.{js,mjs,cjs}'],
     extends: [js.configs.recommended],
+    languageOptions: { globals: globals.nodeBuiltin },
+  },
+  {
+    files: ['runtime/**/*.cjs'],
     languageOptions: { globals: globals.node },
   },
   {
