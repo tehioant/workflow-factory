@@ -77,6 +77,7 @@ if (!mode) {
   }
   finally {
     // A Codex exit is not proof that a descendant has stopped writing credentials.
+    /* eslint-disable no-unsafe-finally -- An unconfirmed stop must fail closed, retaining the ownership marker. */
     try { process.kill(-child.pid,'SIGKILL'); } catch(error) {if(error.code!=='ESRCH')throw error;}
     let gone=false;
     for(let n=0;n<100;n++){
@@ -84,6 +85,7 @@ if (!mode) {
       await new Promise(resolve=>setTimeout(resolve,20));
     }
     if(!gone)throw Error('writer descendants unconfirmed');
+    /* eslint-enable no-unsafe-finally */
     if(mode==='run') {
       await Promise.all([child.stdout,child.stderr].map(source=>source.readableEnded?Promise.resolve():new Promise(resolve=>source.once('end',resolve))));
       try {diagnostics.finish(code);}catch { /* Publication remains explicitly unavailable. */ }

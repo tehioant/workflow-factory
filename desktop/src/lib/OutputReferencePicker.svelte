@@ -4,6 +4,7 @@
  let choice=$state('');
  let ancestors=$derived.by(()=>{
    const ids=new Set(definition.blocks.map(b=>b.id));
+   // eslint-disable-next-line svelte/prefer-svelte-reactivity -- Scratch maps rebuilt on each derivation.
    const incoming=new Map<string,string>(),outgoing=new Map<string,string>();
    if(ids.size!==definition.blocks.length||definition.connections.length!==definition.blocks.length-1)return [];
    for(const c of definition.connections){if(!ids.has(c.source)||!ids.has(c.target)||c.source===c.target||incoming.has(c.target)||outgoing.has(c.source))return [];incoming.set(c.target,c.source);outgoing.set(c.source,c.target);}

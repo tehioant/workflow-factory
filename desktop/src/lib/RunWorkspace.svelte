@@ -99,7 +99,7 @@
   }
   function selectBlock(id: string) { blockId = id; copyMessage = ''; }
   async function selectTab(event: KeyboardEvent, index: number) {
-    let next = index;
+    let next: number;
     if (event.key === 'ArrowRight') next = (index + 1) % tabs.length;
     else if (event.key === 'ArrowLeft') next = (index + tabs.length - 1) % tabs.length;
     else if (event.key === 'Home') next = 0;

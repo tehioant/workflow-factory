@@ -28,6 +28,7 @@ export async function captureArtifacts(request,checkpoint,io=fs) {
     const names=boundedNames(fs,`/proc/self/fd/${parent}`,256-inspected);
     inspected+=names.length;
     for(const name of names.sort()) {
+      // eslint-disable-next-line no-control-regex -- Reject control characters in artifact names.
       if(!name||name==='.'||name==='..'||name.includes('/')||name.includes('\\')||/[\x00-\x1f\x7f]/.test(name)||Buffer.byteLength(name)>128||segments.length>=16)throw denied();
       const path=`/proc/self/fd/${parent}/${name}`;
       const fd=fs.openSync(path,O_RDONLY|O_NOFOLLOW|O_NONBLOCK);
@@ -41,6 +42,7 @@ export async function captureArtifacts(request,checkpoint,io=fs) {
           while(offset<bytes.length){const n=fs.readSync(fd,bytes,offset,bytes.length-offset,offset);if(!n)throw denied();offset+=n;}
           if(!unchanged(before,checked(fs,fd,false)))throw denied();
           let text;try{text=new TextDecoder('utf-8',{fatal:true}).decode(bytes);}catch{throw denied();}
+          // eslint-disable-next-line no-control-regex -- Allow tabs and newlines, but reject other control characters.
           if(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(text))throw denied();
           const filename=redactDiagnostics([...segments,name].join('/'),secrets);
           text=redactDiagnostics(text,secrets);
