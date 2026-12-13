@@ -1,0 +1,12 @@
+# Defaults for trusted Workflow Factory checkouts. Do not use ambient credentials.
+approval_policy = "never"
+sandbox_mode = "workspace-write"
+web_search = "disabled"
+
+[sandbox_workspace_write]
+network_access = false
+
+[shell_environment_policy]
+inherit = "core"
+include_only = ["PATH", "HOME", "TMPDIR", "LANG", "LC_ALL"]
+ignore_default_excludes = false

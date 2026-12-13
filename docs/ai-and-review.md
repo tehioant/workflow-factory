@@ -4,7 +4,13 @@
 
 - Use task-scoped repository reads, edits and local focused checks on the reviewed checkout. Use synthetic fixtures and mocked boundaries. Tools and integrations must already be approved for the task and data.
 - Keep secrets, live credentials, private workflow inputs/outputs, and sensitive logs out of agent context, fixtures and PR evidence. Do not read ambient credentials, import host sessions or send repository material to an unapproved service.
-- Get separate authorization before installing tools, launching the native app or Docker, signing in, making live provider calls or incurring cost, running the inherited full suite or hosted CI, publishing, or changing accounts, settings or production. Approval for one action does not authorize another. This is a contributor policy, not a tool sandbox or evidence of enforcement.
+- Get separate authorization before installing tools, launching the native app or Docker, signing in, making live provider calls or incurring cost, running the inherited full suite or hosted CI, publishing, or changing accounts, settings or production. Approval for one action does not authorize another. This is the contributor policy; it applies whether or not a tool loads the settings below.
+
+### Codex CLI defaults
+
+A trusted checkout loads [the repository Codex settings](../.codex/config.toml): local workspace writes, no shell networking, no automatic approval escalation, web search disabled, and only basic shell environment variables inherited. The [command rules](../.codex/rules/offline.rules) also forbid direct Docker, Podman, GitHub CLI, Git push, and SSH invocations. Preinstall approved tooling and run only focused offline checks; a human runs separately approved external operations outside this profile.
+
+These are Codex settings, not repository-wide confinement. They do not cover other agents, enforce trust or prevent higher-priority overrides. Prefix rules do not inspect arbitrary scripts. Start without mounted or readable ambient credentials, Docker sockets, or unrelated integrations; the shell environment allowlist does not make host files unreadable.
 
 ## PR disclosure
 

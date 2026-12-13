@@ -24,6 +24,36 @@ jobs:
       - name: Scan tracked source with pinned AST rules
         run: bash scripts/security/sast.sh
 
+  focused-coverage:
+    name: Focused editor and provider coverage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    env:
+      CARGO_REGISTRIES_CRATES_IO_PROTOCOL: sparse
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .node-version
+      - name: Verify pinned toolchain and install frontend inputs
+        run: |
+          node desktop/scripts/verify-source.mjs --toolchain-only
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm ci --prefix desktop --ignore-scripts --no-audit --no-fund
+      - name: Prepare locked Rust coverage inputs
+        working-directory: desktop
+        run: |
+          rustup component add llvm-tools-preview
+          host=$(rustc -vV | sed -n 's/^host: //p')
+          test -n "$host"
+          cargo fetch --locked --target "$host"
+      - name: Enforce focused frontend coverage
+        run: node desktop/scripts/check-focused-coverage.mjs frontend "$RUNNER_TEMP/workflow-frontend-coverage"
+      - name: Enforce focused provider coverage
+        run: node desktop/scripts/check-focused-coverage.mjs rust "$RUNNER_TEMP/workflow-provider-coverage"
+
   dependency-advisories:
     name: Dependency advisory visibility (non-gating)
     runs-on: ubuntu-24.04
