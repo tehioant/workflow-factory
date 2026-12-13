@@ -23,3 +23,32 @@ jobs:
           persist-credentials: false
       - name: Scan tracked source with pinned AST rules
         run: bash scripts/security/sast.sh
+
+  dependency-advisories:
+    name: Dependency advisory visibility (non-gating)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Cargo lock advisory audit (non-gating)
+        timeout-minutes: 2
+        continue-on-error: true
+        run: bash scripts/security/audit-cargo.sh
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        id: node
+        continue-on-error: true
+        with:
+          node-version-file: .node-version
+      - name: Runtime npm lock advisory audit (non-gating)
+        timeout-minutes: 1
+        continue-on-error: true
+        env:
+          NODE_SETUP_OUTCOME: ${{ steps.node.outcome }}
+        run: |
+          if [ "$NODE_SETUP_OUTCOME" != success ] || ! node desktop/scripts/verify-source.mjs --toolchain-only; then
+            echo 'Runtime npm unavailable: pinned Node/npm setup failed.' >&2
+            exit 2
+          fi
+          node scripts/security/audit-runtime.mjs
