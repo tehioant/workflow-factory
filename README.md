@@ -40,6 +40,8 @@ Private `definitions.sqlite3`, adjacent backups/journals and webview preferences
 
 ## Development and delivery status
 
+See the [contributor workflow](CONTRIBUTING.md) and [agent guide](AGENTS.md). Use the [domain glossary](GLOSSARY.md) and [architecture decision records](docs/adr/README.md) for shared terminology and design rationale.
+
 Install the opt-in [pre-commit checks](desktop/docs/checks.md#pre-commit-and-secret-checks) after the frozen installs.
 
 After the toolchain preflight and frozen installs, use `npm run --no-if-present verify` from the repository root **only when the complete inherited suite is admitted for execution**. It runs the same blocking source checks as CI without opening the app or starting a Run. `npm run check` remains the Svelte/TypeScript check (`typecheck` is its alias); `npm run build` only builds the frontend assets.
