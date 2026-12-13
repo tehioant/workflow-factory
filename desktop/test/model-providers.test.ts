@@ -30,6 +30,62 @@ test('readiness is manual and selected-provider-only with stale results rejected
  const view=await mounted('ProviderReadiness',{commands});
  try{assert.deepEqual([...calls],[]);button(view.target,'Load provider descriptions').click();await settle();assert.deepEqual([...calls],[{command:'provider_descriptors',args:undefined}]);select(view.target,'readiness-provider','anthropicMessages');button(view.target,'Check selected provider binding').click();await settle();assert.equal(calls.at(-1)?.command,'provider_readiness');assert.deepEqual(calls.at(-1)?.args,{provider:'anthropicMessages'});finish({provider:'anthropicMessages',credential:'missing',message:'Launch with ANTHROPIC_API_KEY'});await settle();assert.ok(view.target.textContent.includes('missing'));assert.ok(view.target.textContent.includes('Launch with ANTHROPIC_API_KEY'));select(view.target,'readiness-provider','openaiResponses');assert.ok(!view.target.textContent.includes('Launch with ANTHROPIC_API_KEY'));button(view.target,'Check selected provider binding').click();await settle();finish({provider:'openaiResponses',credential:'configured',message:'Configured locally; no entitlement claim'});await settle();assert.ok(view.target.textContent.includes('Configured locally'));button(view.target,'Check selected provider binding').click();await settle();finish({provider:'anthropicMessages',credential:'configured',message:'Wrong provider result'});await settle();assert.ok(view.target.textContent.includes('response identity changed'));assert.ok(!view.target.textContent.includes('Wrong provider result'));button(view.target,'Check selected provider binding').click();await settle();await view.close();finish({provider:'openaiResponses',credential:'configured',message:'Configured'});await settle();assert.equal(view.target.textContent,'');}catch(e){await view.close();throw e;}
 });
+test('locked readiness disables discovery and binding checks without invoking native commands', async () => {
+  const calls: string[] = [];
+  const commands = createCommands(async (command) => {
+    calls.push(command);
+    assert.fail(`Unexpected native command: ${command}`);
+  });
+  const view = await mounted('ProviderReadiness', { commands, locked: true });
+  try {
+    const load = button(view.target, 'Load provider descriptions');
+    const check = button(view.target, 'Check selected provider binding');
+    assert.equal(load.disabled, true);
+    assert.equal(check.disabled, true);
+    assert.equal(view.target.querySelector('select')?.disabled, true);
+    load.click();
+    check.click();
+    await settle();
+    assert.deepEqual(calls, []);
+  } finally {
+    await view.close();
+  }
+});
+
+test('descriptor refusal allows manual retry without probing any provider binding', async () => {
+  const calls: unknown[] = [];
+  const commands = createCommands(async <T>(command: string, args?: Record<string, unknown>) => {
+    calls.push({ command, args });
+    assert.equal(command, 'provider_descriptors');
+    if (calls.length === 1) throw { message: 'Descriptions unavailable' };
+    return descriptors as T;
+  });
+  const view = await mounted('ProviderReadiness', { commands });
+  try {
+    const load = button(view.target, 'Load provider descriptions');
+    load.click();
+    await settle();
+    assert.equal(view.target.querySelector('[role=alert]')?.textContent, 'Descriptions unavailable');
+    assert.equal(load.disabled, false);
+    assert.equal(button(view.target, 'Check selected provider binding').disabled, true);
+    load.click();
+    await settle();
+    assert.equal(view.target.querySelector('[role=alert]'), null);
+    const picker = view.target.querySelector('select');
+    assert.ok(picker);
+    assert.deepEqual([...picker.options].map((option) => option.value), [
+      '', 'openaiResponses', 'anthropicMessages',
+    ]);
+    assert.equal(button(view.target, 'Check selected provider binding').disabled, true);
+    assert.deepEqual(calls, [
+      { command: 'provider_descriptors', args: undefined },
+      { command: 'provider_descriptors', args: undefined },
+    ]);
+  } finally {
+    await view.close();
+  }
+});
+
 test('direct edit refusal retains exact draft revision and shutdown save retries without cloning proxies',async()=>{
  const calls:any[]=[];let refuse=true;
  const commands=createCommands((async(command:string,args:any)=>{if(command==='provider_descriptors')return descriptors;calls.push({command,args:structuredClone(args)});if(command==='save_configuration'){if(refuse)throw {message:'Revision conflict; draft retained'};return {config:args.request.config,revision:8};}if(command==='delete_configuration')throw {message:'Referenced configuration cannot be deleted'};throw Error('Unexpected command');}) as any);

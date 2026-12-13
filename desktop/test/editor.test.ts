@@ -19,6 +19,32 @@ test('open refuses dirty navigation without invoking load', async () => {
   assert.equal(result.dirty, true);
   assert.match(result.error, /Save or discard/);
 });
+test('opening a clean editor adopts only the selected definition and its revision', async () => {
+  const selected = { ...definition, id: 'selected', name: 'Selected' };
+  const state = { working: definition, revision: 3, dirty: false, error: 'Old error' };
+  const commands = createCommands(async <T>(command: string, args?: Record<string, unknown>) => {
+    assert.equal(command, 'load_definition');
+    assert.deepEqual(args, { id: selected.id });
+    return { definition: selected, revision: 12 } as T;
+  });
+  assert.deepEqual(await openEditor(state, selected.id, commands), {
+    working: selected,
+    revision: 12,
+    dirty: false,
+    error: '',
+  });
+});
+
+test('unstructured open refusal leaves the current selection and revision intact', async () => {
+  const state = { working: definition, revision: 3, dirty: false, error: '' };
+  const commands = createCommands(async () => { throw 'unstructured native failure'; });
+  const result = await openEditor(state, 'unavailable', commands);
+  assert.deepEqual(result, {
+    ...state,
+    error: 'Desktop command failed. Your edits are retained; retry.',
+  });
+});
+
 test('save accepts nested reactive proxies without aliasing the invoked JSON domain', async () => {
   const source = { ...definition, isolation: 'perBlock' as const, blocks: [{ id: 'a', name: 'A', prompt: '', position: { x: 1, y: 2 }, configurationId: null }], connections: [], inputs: [] };
   let request: any;
