@@ -2,6 +2,7 @@
 set -eu
 
 version=8.30.1
+config=.gitleaks.toml
 root=$(git rev-parse --show-toplevel)
 cd "$root"
 tools=$(git rev-parse --path-format=absolute --git-common-dir)/workflow-factory-tools
@@ -40,6 +41,10 @@ fi
 
 case "${1:-}:$#" in
   staged:1)
+    staged=$(git rev-parse --verify ":$config" 2>/dev/null) || fail "Missing staged check policy: $config. Stage it before committing."
+    [ -f "$config" ] && [ ! -L "$config" ] &&
+      [ "$(git hash-object --no-filters -- "$config")" = "$staged" ] ||
+      fail "Unstaged check policy: $config. Stage or restore it before committing."
     # Gitleaks' staged mode cannot pass --no-textconv to Git.
     status=0
     git config --get-regexp '^diff\..*\.textconv$' >/dev/null || status=$?
@@ -64,5 +69,5 @@ esac
   fail 'Install the pinned Gitleaks with: sh scripts/gitleaks.sh install'
 # This Gitleaks version also loads the root ignore file even with --gitleaks-ignore-path.
 [ ! -e .gitleaksignore ] && [ ! -L .gitleaksignore ] || fail 'Unexpected .gitleaksignore; review rule changes explicitly.'
-exec "$scanner" git --config "$root/.gitleaks.toml" --gitleaks-ignore-path /dev/null \
+exec "$scanner" git --config "$root/$config" --gitleaks-ignore-path /dev/null \
   --ignore-gitleaks-allow --redact=100 --no-banner --timeout 60 "$@" "$root"
