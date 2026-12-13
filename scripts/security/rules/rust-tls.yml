@@ -1,0 +1,8 @@
+id: rust-insecure-tls
+language: Rust
+severity: error
+message: Do not disable TLS certificate or hostname verification.
+rule:
+  any:
+    - pattern: $CLIENT.danger_accept_invalid_certs(true)
+    - pattern: $CLIENT.danger_accept_invalid_hostnames(true)

@@ -1,0 +1,6 @@
+id: javascript-direct-eval
+language: JavaScript
+severity: error
+message: Do not evaluate strings as JavaScript.
+rule:
+  pattern: eval($$$ARGS)

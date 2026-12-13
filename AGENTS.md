@@ -7,6 +7,7 @@ This file is the entry point for coding agents. Read the relevant linked guide b
 - Deliver the smallest complete change in reviewable increments. Extend the existing module before introducing shared infrastructure or adding a dependency. Keep unrelated cleanup separate.
 - Check the current implementation and its spec before changing behavior. For a bug, find the failing boundary and, when practical, demonstrate it with a focused regression before fixing it. Ask when ambiguity changes scope, data handling, or approval.
 - Keep plans short and surface unresolved decisions. Report which checks actually ran and what remains unverified.
+- For tool/data permissions, risk and disclosure, read the [AI and review policy](docs/ai-and-review.md). For branches, pull requests and labels, follow [Contributing](CONTRIBUTING.md).
 
 ## Project Structure
 
@@ -23,6 +24,8 @@ This file is the entry point for coding agents. Read the relevant linked guide b
 
 ## Routing
 
+- **Domain names and architecture boundaries:** [glossary](GLOSSARY.md) and [decision records](docs/adr/README.md).
+- **Selecting a native check or preparing review evidence:** [focused native check](.agents/skills/focused-native-check/SKILL.md) and [review evidence](.agents/skills/review-evidence/SKILL.md).
 - **Canvas, editing, and interaction:** [Canvas spec](docs/specs/canvas-first-redesign.md) and [design system](DESIGN.md).
 - **Worker, isolation, Docker, or storage for execution:** [runtime policy](desktop/docs/runtime.md).
 - **Run admission, credentials, or sign-in:** [execution and managed auth](desktop/docs/single-block-run.md). Readiness is not execution consent. Preserve app-owned credential boundaries; do not import host credentials or silently use paid APIs.

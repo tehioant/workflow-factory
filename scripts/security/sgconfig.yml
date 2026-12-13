@@ -1,0 +1,14 @@
+ruleDirs:
+  - rules
+languageGlobs:
+  Html: ['*.svelte']
+languageInjections:
+  - hostLanguage: Html
+    rule:
+      kind: raw_text
+      inside:
+        kind: script_element
+        has:
+          kind: start_tag
+          regex: 'lang\s*=\s*["'']ts["'']'
+    injected: TypeScript

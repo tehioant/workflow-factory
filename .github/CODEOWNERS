@@ -1,0 +1,21 @@
+# Ownership for review routing; approval requirements are separate.
+* @tehioant
+
+# Desktop frontend
+/desktop/src/ @tehioant
+/desktop/test/ @tehioant
+
+# Native engine, runtime and delivery
+/desktop/src-tauri/ @tehioant
+/desktop/engine/ @tehioant
+/runtime/ @tehioant
+/.github/ @tehioant
+/.githooks/ @tehioant
+/scripts/ @tehioant
+/desktop/scripts/ @tehioant
+/test/ @tehioant
+
+# Shared context and reusable workflows
+/docs/ @tehioant
+/desktop/docs/ @tehioant
+/.agents/skills/ @tehioant

@@ -1,0 +1,84 @@
+name: Security checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  source-sast:
+    name: Rust and JS/TS SAST
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Scan tracked source with pinned AST rules
+        run: bash scripts/security/sast.sh
+
+  focused-coverage:
+    name: Focused editor and provider coverage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    env:
+      CARGO_REGISTRIES_CRATES_IO_PROTOCOL: sparse
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .node-version
+      - name: Verify pinned toolchain and install frontend inputs
+        run: |
+          node desktop/scripts/verify-source.mjs --toolchain-only
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm ci --prefix desktop --ignore-scripts --no-audit --no-fund
+      - name: Prepare locked Rust coverage inputs
+        working-directory: desktop
+        run: |
+          rustup component add llvm-tools-preview
+          host=$(rustc -vV | sed -n 's/^host: //p')
+          test -n "$host"
+          cargo fetch --locked --target "$host"
+      - name: Enforce focused frontend coverage
+        run: node desktop/scripts/check-focused-coverage.mjs frontend "$RUNNER_TEMP/workflow-frontend-coverage"
+      - name: Enforce focused provider coverage
+        run: node desktop/scripts/check-focused-coverage.mjs rust "$RUNNER_TEMP/workflow-provider-coverage"
+
+  dependency-advisories:
+    name: Dependency advisory visibility (non-gating)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Cargo lock advisory audit (non-gating)
+        timeout-minutes: 2
+        continue-on-error: true
+        run: bash scripts/security/audit-cargo.sh
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        id: node
+        continue-on-error: true
+        with:
+          node-version-file: .node-version
+      - name: Runtime npm lock advisory audit (non-gating)
+        timeout-minutes: 1
+        continue-on-error: true
+        env:
+          NODE_SETUP_OUTCOME: ${{ steps.node.outcome }}
+        run: |
+          if [ "$NODE_SETUP_OUTCOME" != success ] || ! node desktop/scripts/verify-source.mjs --toolchain-only; then
+            echo 'Runtime npm unavailable: pinned Node/npm setup failed.' >&2
+            exit 2
+          fi
+          node scripts/security/audit-runtime.mjs

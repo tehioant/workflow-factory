@@ -4,6 +4,37 @@
 // https://platform.claude.com/docs/en/api/versioning (2026-10-21)
 use serde_json::json;
 use workflow_engine::providers::*;
+
+#[test]
+fn decodes_openai_sdk_completed_response_snapshot() {
+    let body = include_bytes!("fixtures/providers/openai-responses-249599d8.json");
+    assert_eq!(
+        parse_terminal(DirectProviderId::OpenaiResponses, 200, body),
+        Ok("Synthetic OpenAI reply.".into())
+    );
+
+    // Missing terminal evidence is not equivalent to an explicit null.
+    let mut drift: serde_json::Value = serde_json::from_slice(body).unwrap();
+    drift.as_object_mut().unwrap().remove("incomplete_details");
+    assert_eq!(
+        parse_terminal(
+            DirectProviderId::OpenaiResponses,
+            200,
+            drift.to_string().as_bytes()
+        ),
+        Err(ProviderError::InvalidResponse)
+    );
+}
+
+#[test]
+fn decodes_anthropic_sdk_nonstreaming_follow_up_fixture() {
+    let body = include_bytes!("fixtures/providers/anthropic-messages-aa42e66e.json");
+    assert_eq!(
+        parse_terminal(DirectProviderId::AnthropicMessages, 200, body),
+        Ok("Synthetic Anthropic reply.".into())
+    );
+}
+
 fn config(provider: &str, variable: &str, model: &str) -> DirectModelConfiguration {
     serde_json::from_value(json!({"schemaVersion":2,"kind":"directModel","id":"ecbca0a8-d457-4c42-89d4-6727261747bc","name":"Direct","provider":provider,"model":model,"maxOutputTokens":128,"credential":{"kind":"environment","variable":variable}})).unwrap()
 }

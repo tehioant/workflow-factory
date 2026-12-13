@@ -1,0 +1,7 @@
+# Explicit denials for direct invocations. Shell sandbox and a credential-free
+# session are separate controls; these prefix rules are not a shell parser.
+prefix_rule(pattern=["docker"], decision="forbidden")
+prefix_rule(pattern=["podman"], decision="forbidden")
+prefix_rule(pattern=["gh"], decision="forbidden")
+prefix_rule(pattern=["git", "push"], decision="forbidden")
+prefix_rule(pattern=["ssh"], decision="forbidden")
