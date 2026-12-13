@@ -1,0 +1,13 @@
+id: typescript-direct-eval
+language: TypeScript
+severity: error
+message: Do not evaluate strings as JavaScript.
+rule:
+  pattern: eval($$$ARGS)
+---
+id: tsx-direct-eval
+language: Tsx
+severity: error
+message: Do not evaluate strings as JavaScript.
+rule:
+  pattern: eval($$$ARGS)
