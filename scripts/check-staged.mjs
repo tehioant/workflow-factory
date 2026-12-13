@@ -10,7 +10,14 @@ if (paths.length > 0) {
   const prettierConfig = '.prettierrc.json';
   const prettierIgnore = '.prettierignore';
   const eslintConfig = 'eslint.config.js';
-  for (const policy of [prettierConfig, prettierIgnore, eslintConfig, 'package.json']) {
+  for (const policy of [
+    prettierConfig,
+    prettierIgnore,
+    eslintConfig,
+    'package.json',
+    'desktop/package.json',
+    'desktop/svelte.config.js',
+  ]) {
     const indexed = execFileSync('git', ['ls-files', '--stage', '--', policy], { encoding: 'utf8' });
     if (!/^100(?:644|755) [0-9a-f]+ 0\t/.test(indexed)) {
       process.stderr.write(`Missing regular staged check policy: ${policy}. Stage it before committing.\n`);
