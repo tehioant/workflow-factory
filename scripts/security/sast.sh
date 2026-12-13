@@ -35,6 +35,6 @@ if [[ $status == 0 && $count == 0 && ! -s $work/diagnostics ]]; then
   exit 0
 fi
 [[ $status == 1 && $count -gt 0 ]]
-jq -r '.[] | "\(.ruleId): \(.file | @json):\(.range.start.line + 1)"' "$work/report"
+jq -r 'sort_by(.file, .range.start.line, .range.start.column, .ruleId)[] | "\(.ruleId): \(.file | @json):\(.range.start.line + 1)"' "$work/report"
 printf 'SAST findings: %d source policy violation(s).\n' "$count" >&2
 exit 1
