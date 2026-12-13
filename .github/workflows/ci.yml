@@ -35,6 +35,16 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+          fetch-depth: ${{ runner.os == 'Linux' && '0' || '1' }}
+      # This job is already required on main. Keep the check name unchanged.
+      - name: Block new secrets in Git history
+        if: runner.os == 'Linux'
+        env:
+          SCAN_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          SCAN_TIP: ${{ github.sha }}
+        run: |
+          sh scripts/gitleaks.sh install
+          sh scripts/gitleaks.sh range "$SCAN_BASE" "$SCAN_TIP"
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: .node-version

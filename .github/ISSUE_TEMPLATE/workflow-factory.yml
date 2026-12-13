@@ -1,0 +1,33 @@
+name: Report a bug or request a change
+description: Report a reproducible problem or describe a concrete improvement.
+body:
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: What are you trying to do? For bugs, include what actually happened, your OS and the app version or commit.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+      description: Describe the observable behavior you expected or want to see.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce (bugs)
+      description: List the smallest steps or link a focused failing test. Use redacted examples; leave out credentials and private workflow data.
+      placeholder: |
+        1. Start from ...
+        2. Choose ...
+        3. Observe ...
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Done when
+      description: List the checks that would prove the bug is fixed or the change is complete.
+    validations:
+      required: true

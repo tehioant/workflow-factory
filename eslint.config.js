@@ -3,6 +3,7 @@ import { defineConfig } from 'eslint/config';
 import svelte from 'eslint-plugin-svelte';
 import globals from 'globals';
 import ts from 'typescript-eslint';
+import svelteConfig from './desktop/svelte.config.js';
 
 export default defineConfig(
   {
@@ -22,7 +23,7 @@ export default defineConfig(
   {
     files: ['desktop/src/**/*.svelte'],
     extends: [svelte.configs.recommended],
-    languageOptions: { parserOptions: { parser: ts.parser } },
+    languageOptions: { parserOptions: { parser: ts.parser, svelteConfig } },
     // Keying by identity changes when Svelte reuses children. Choose keys per list.
     rules: { 'svelte/require-each-key': 'off' },
   },

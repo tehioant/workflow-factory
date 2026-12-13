@@ -40,6 +40,8 @@ Private `definitions.sqlite3`, adjacent backups/journals and webview preferences
 
 ## Development and delivery status
 
+Install the opt-in [pre-commit checks](desktop/docs/checks.md#pre-commit-and-secret-checks) after the frozen installs.
+
 After the toolchain preflight and frozen installs, use `npm run --no-if-present verify` from the repository root **only when the complete inherited suite is admitted for execution**. It runs the same blocking source checks as CI without opening the app or starting a Run. `npm run check` remains the Svelte/TypeScript check (`typecheck` is its alias); `npm run build` only builds the frontend assets.
 
 The [verification guide](desktop/docs/checks.md) documents the **200-case aggregate ceiling**, focused local subsets, and exact-candidate CI requirements. A local subset is not the full gate. The historical PR56-only remote-CI exception does not authorize new CI or local full-suite/services/containers/auth/model/native GUI activity.
