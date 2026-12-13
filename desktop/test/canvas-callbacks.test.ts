@@ -2,10 +2,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Window, type HTMLElement as TestElement } from 'happy-dom';
-import { compile } from 'svelte/compiler';
+import { compile, parse } from 'svelte/compiler';
 import { fromFlow } from '../src/lib/graph.ts';
 
 const source = readFileSync(new URL('../src/lib/Canvas.svelte', import.meta.url), 'utf8');
+const canvasAST = parse(source, { modern: true });
 
 test('canvas compiles without accessibility warnings', () => {
   const { warnings } = compile(source, { filename: 'Canvas.svelte', generate: 'client' });
@@ -14,7 +15,12 @@ test('canvas compiles without accessibility warnings', () => {
 
 // Execute the actual component callbacks with only their captured boundaries injected.
 test('busy canvas sync cannot publish domain changes', () => {
-  const body = source.match(/function sync\(\)\{([^\n]*)\}/)![1];
+  const sync = canvasAST.instance?.content.body.find(
+    (node) => node.type === 'FunctionDeclaration' && node.id?.name === 'sync',
+  );
+  assert.ok(sync?.type === 'FunctionDeclaration', 'Canvas declares sync');
+  const { start, end } = sync.body as typeof sync.body & { start: number; end: number };
+  const body = source.slice(start + 1, end - 1);
   let published = 0;
   new Function('disabled', 'onchange', 'fromFlow', 'definition', 'nodes', 'edges', body)(true, () => published++, fromFlow, {}, [], []);
   assert.equal(published, 0);
@@ -24,7 +30,12 @@ test('selection wrapper arrow key publishes group positions', async () => {
   const window = new Window();
   const wrapper = window.document.createElement('div');
   wrapper.className = 'svelte-flow__selection-wrapper';
-  const handler = source.match(/onkeyup=\{(.*?)\} \/>/)![1];
+  const windowNode = canvasAST.fragment.nodes.find((node) => node.type === 'SvelteWindow');
+  const onkeyup = windowNode?.attributes.find((attribute) =>
+    attribute.type === 'Attribute' && attribute.name === 'onkeyup',
+  );
+  assert.ok(onkeyup?.type === 'Attribute' && onkeyup.value !== true && !Array.isArray(onkeyup.value));
+  const handler = source.slice(onkeyup.value.start + 1, onkeyup.value.end - 1);
   let published = 0;
   const callback = new Function('disabled', 'sync', 'Element', `return (${handler});`)(false, () => published++, window.Element);
   callback({ key: 'ArrowRight', target: wrapper });

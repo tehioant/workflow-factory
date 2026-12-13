@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { Window } from 'happy-dom';
 import { compileComponent } from './compile-component.ts';
+import { assertComponentProps } from './assert-component-props.ts';
 import { createCommands } from '../src/lib/commands.ts';
 
 test('Settings capacity refusal retains entered limits without queue mutation or polling', async () => {
@@ -47,7 +48,11 @@ test('Settings capacity refusal retains entered limits without queue mutation or
     assert.equal(save.disabled, false); assert.equal(calls.length, 2);
     await settle(); assert.equal(input.value, '1'); assert.equal(calls.length, 2, 'Settings does not poll or retry a failed save');
     const app = await readFile(new URL('../src/App.svelte', import.meta.url), 'utf8');
-    assert.match(app, /destination === 'settings'[\s\S]*<QueueCapacity \{commands\} \/>/);
+    assertComponentProps(app, 'QueueCapacity', { commands: 'commands' }, (condition) =>
+      condition.type === 'BinaryExpression' && condition.operator === '===' &&
+      condition.left.type === 'Identifier' && condition.left.name === 'destination' &&
+      condition.right.type === 'Literal' && condition.right.value === 'settings',
+    );
     await unmount(component); component = null;
     assert.equal(target.textContent, '');
   } finally {
