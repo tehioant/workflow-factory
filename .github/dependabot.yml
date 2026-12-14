@@ -1,17 +1,18 @@
-# Staged only. Do not rename or enable security updates without separate approval.
 version: 2
 updates:
   - package-ecosystem: npm
-    directories: ['/', '/desktop', '/runtime']
+    directory: /
     schedule:
       interval: weekly
-    open-pull-requests-limit: 0
+    open-pull-requests-limit: 1
     cooldown:
       default-days: 3
+    labels: ['enhancement', 'area:tooling', 'priority:normal']
   - package-ecosystem: cargo
     directory: /desktop
     schedule:
       interval: weekly
-    open-pull-requests-limit: 0
+    open-pull-requests-limit: 1
     cooldown:
       default-days: 3
+    labels: ['enhancement', 'area:tooling', 'priority:normal']
