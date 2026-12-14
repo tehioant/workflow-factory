@@ -2,7 +2,7 @@
 
 ## Pull-request source scan
 
-The separate **Rust and JS/TS SAST** job runs on every pull request and push to `main`. It fails on findings or unavailable scanning. It does not change the required Ubuntu/macOS contexts, limits, aggregate tests, secret guard, or package checks in `ci.yml`. The job is not declared a required GitHub status by this source change; review its exact-candidate result before merging. Treat edits to the scanner, rules, workflow, and any source suppressions as security-sensitive review.
+The separate **Rust and JS/TS SAST** job runs on every pull request and push to `main`. It fails on findings or unavailable scanning. It does not change the required Ubuntu check, limits, aggregate tests, secret guard, or package checks in `ci.yml`. The job is not declared a required GitHub status by this source change; review its exact-candidate result before merging. Treat edits to the scanner, rules, workflow, and any source suppressions as security-sensitive review.
 
 On Linux x86_64, run `bash scripts/security/sast.sh` from the checkout. The installer fetches the exact upstream [ast-grep 0.51.4 release](https://github.com/ast-grep/ast-grep/releases/tag/0.51.4) and checks its SHA-256 before extraction. No project dependencies, project code execution, remote rule packs, or uploads are involved. It scans Git-tracked Rust and JS/TS-family files, including Svelte script blocks, using repository rules for literal Rust TLS verification bypass and direct JavaScript `eval`. These are targeted syntax rules, not whole-program analysis or coverage of every unsafe pattern or Svelte template expression. The scan reports rule and location, not source excerpts.
 
