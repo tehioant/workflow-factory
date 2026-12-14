@@ -11,7 +11,7 @@ git clone https://github.com/tehioant/workflow-factory.git
 cd workflow-factory
 ```
 
-Follow the [pinned toolchain and frozen install instructions](desktop/docs/checks.md#toolchain-and-installs), then run `npm start` from the repository root. This opens the native desktop development app using bundled assets. Its synchronous prelaunch hook builds the frontend before Tauri starts; `--no-dev-server` prevents the CLI's default loopback server. No URL needs opening and no navigation/CSP exception is added. Repeat with `npm start`; frontend changes require rebuilding/restarting, not a web dev server. This is guidance, **not fresh native launch evidence**. Installed local deb/dmg packages launch through their app/menu entry without Node or npm; see [distribution](desktop/docs/distribution.md).
+Provision the [host prerequisites](desktop/docs/checks.md#toolchain-and-installs), then run `npm run setup` from the root to prepare the locked development dependencies. No credentials or Docker are needed. When ready to launch, run `npm start` separately. This opens the native desktop development app using bundled assets. Its synchronous prelaunch hook builds the frontend before Tauri starts; `--no-dev-server` prevents the CLI's default loopback server. No URL needs opening and no navigation/CSP exception is added. Repeat with `npm start`; frontend changes require rebuilding/restarting, not a web dev server. This is guidance, **not fresh native launch evidence**. Installed local deb/dmg packages launch through their app/menu entry without Node or npm; see [distribution](desktop/docs/distribution.md).
 
 ## Editing and retained views
 
