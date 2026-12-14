@@ -23,7 +23,7 @@ Both audit commands exit **0** for a validated report with zero matches, **1** f
 
 ## Dependency update cooldown
 
-[`.github/dependabot.yml`](../.github/dependabot.yml) configures weekly version updates for npm (root, desktop, runtime) and Cargo (desktop). Each update entry sets a three-day cooldown and an open version-update PR limit of one. No package is exempted by name. Bot PRs go through the same required checks as other changes and are reviewed manually; never enable automerge for them.
+[`.github/dependabot.yml`](../.github/dependabot.yml) pilots weekly version updates for npm at the root and Cargo under `desktop/`. Each directory has a three-day cooldown and a limit of one open routine update PR, for a combined limit of two. The separate npm manifests in `desktop/` and `runtime/` stay manual during the pilot. No package is exempted by name. Bot PRs go through the same required checks as other changes and are reviewed manually; never enable automerge for them.
 
 GitHub's [cooldown options](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference#cooldown) cover routine version updates, not [security updates](https://docs.github.com/en/code-security/concepts/supply-chain-security/dependabot-security-updates). This rollout leaves the separate security-update setting unchanged. Check bot activity in [Dependency graph → Dependabot](https://github.com/tehioant/workflow-factory/network/updates). To pause new routine update PRs, set both version-update PR limits to `0` in a reviewed change; that does not change security-update settings.
 
