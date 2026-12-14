@@ -1,7 +1,42 @@
 import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, mkdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import test from 'node:test';
 import { ESLint } from 'eslint';
+
+test('staged lint refuses a divergent native boundary before loading ESLint', (t) => {
+  const cwd = mkdtempSync(resolve(tmpdir(), 'staged-rule-'));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const env = { PATH: process.env.PATH, GIT_CONFIG_NOSYSTEM: '1', HOME: cwd };
+  const git = (...args) => execFileSync('git', args, { cwd, env });
+  git('init', '-q');
+  mkdirSync(resolve(cwd, 'scripts'));
+  mkdirSync(resolve(cwd, 'desktop/src'), { recursive: true });
+  const rule = 'scripts/native-boundary.mjs';
+  for (const file of [
+    '.prettierrc.json',
+    '.prettierignore',
+    'eslint.config.js',
+    rule,
+    'package.json',
+    'desktop/package.json',
+    'desktop/svelte.config.js',
+    'desktop/src/App.svelte',
+  ]) {
+    writeFileSync(resolve(cwd, file), '{}');
+  }
+  git('add', '.');
+  writeFileSync(resolve(cwd, rule), '// unstaged');
+  const result = spawnSync(process.execPath, [resolve('scripts/check-staged.mjs')], {
+    cwd,
+    env,
+    encoding: 'utf8',
+  });
+  assert.equal(result.status, 1);
+  assert.ok(result.stderr.includes(`Unstaged check policy: ${rule}`), result.stderr);
+});
 
 const eslint = new ESLint();
 const core = "import { invoke } from '@tauri-apps/api/core';";
@@ -41,6 +76,11 @@ test('native boundary locates direct, renamed and copied invoke uses in views', 
     [
       'lib/Panel.svelte',
       "import * as api from '@tauri-apps/api/core';\napi.invoke('queue_status');",
+      1,
+    ],
+    [
+      'lib/Panel.svelte',
+      "import { core } from '@tauri-apps/api/index';\ncore.invoke('queue_status');",
       1,
     ],
     [

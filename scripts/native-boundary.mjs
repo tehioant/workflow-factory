@@ -2,6 +2,7 @@ import { resolve } from 'node:path';
 
 const api = '@tauri-apps/api';
 const core = '@tauri-apps/api/core';
+const modules = new Set([api, `${api}/index`, core]);
 const wiring = new Map([
   [
     resolve(import.meta.dirname, '../desktop/src/App.svelte'),
@@ -23,11 +24,11 @@ export default {
 
     return {
       ImportExpression(node) {
-        if ([api, core].includes(node.source.value)) context.report({ node, message });
+        if (modules.has(node.source.value)) context.report({ node, message });
       },
       ImportDeclaration(node) {
         const source = node.source.value;
-        if (![adapter, api, core].includes(source)) return;
+        if (source !== adapter && !modules.has(source)) return;
         for (const spec of node.specifiers) {
           const name = spec.imported?.name ?? spec.imported?.value;
           const [binding] = context.sourceCode.getDeclaredVariables(spec);
