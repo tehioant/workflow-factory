@@ -38,7 +38,8 @@ means a report was produced, not that either target was met.
   steps and comparability before adding a new tree; never infer requirements
   from which jobs happened to run. This measures historical evidence, not live
   ruleset enforcement or checkout-tree equivalence.
-- Keep the latest execution per required job in the same run, matching its
+- Ignore retries started at or after merge before saving the sample. Read the earlier attempt’s conclusion and include historical check IDs, not just the latest. An attempt started before merge but not finished in time cannot earn a pass.
+- Keep the latest eligible execution per required job in the same run, matching its
   check ID, head, name and URL. Retain the original execution link when a
   retry copies a successful interval. Check the CI conclusion, but only the
   required coverage job in the shared security workflow. Failed or cancelled

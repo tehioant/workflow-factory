@@ -178,4 +178,25 @@ test('GitHub collection selects exact main PR metadata, rejects truncated run li
   assert.deepEqual(collect().runs, [expected]);
   runs.total_count++;
   assert.throws(collect, /incomplete/);
+  runs.total_count--;
+
+  // A later rerun must neither erase a pass nor rehabilitate a failed PR.
+  const latest = runs.workflow_runs[1];
+  const before = { ...latest, run_started_at: job.start };
+  responses.set(`actions/runs/${expected.id}/attempts/1`, before);
+  const late = structuredClone(
+    responses.get(`actions/runs/${expected.id}/attempts/1/jobs?per_page=100`),
+  );
+  Object.assign(late.jobs[0], { id: 1, run_attempt: 2, started_at: merged, completed_at: merged });
+  responses.set(`actions/runs/${expected.id}/attempts/2/jobs?per_page=100`, late);
+  const originalChecks = responses.get(`commits/${head}/check-runs?per_page=100`);
+  responses.set(`commits/${head}/check-runs?filter=all&per_page=100`, originalChecks);
+  Object.assign(latest, { run_attempt: 2, run_started_at: merged, conclusion: 'failure' });
+  assert.deepEqual(collect().runs, [expected]);
+  before.conclusion = 'failure';
+  latest.conclusion = 'success';
+  const window = baseline();
+  const row = findPR(window, 74);
+  row.runs = [row.runs[0], ...collect().runs];
+  assert.equal(findPR(report(window).changes, 74).outcome, 'nonGreen');
 });

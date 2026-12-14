@@ -170,6 +170,26 @@ function complete(response, key) {
   return entries;
 }
 
+// The run endpoint describes the latest attempt, which can postdate the merge.
+// Freeze both the conclusion and the job history at the last eligible attempt.
+function atMerge(raw, merged, read) {
+  let snapshot = raw;
+  while (merged && snapshot.run_attempt > 1) {
+    const start = timestamp(snapshot.run_started_at);
+    assert(Number.isFinite(start), 'Missing retry start');
+    if (start < timestamp(merged)) break;
+    const attempt = snapshot.run_attempt - 1;
+    snapshot = read(`actions/runs/${raw.id}/attempts/${attempt}`);
+    assert(
+      snapshot.id === raw.id &&
+        snapshot.head_sha === raw.head_sha &&
+        snapshot.run_attempt === attempt,
+      'Mismatched attempt',
+    );
+  }
+  return snapshot;
+}
+
 export function collectChange(sha, workflows, read) {
   const pulls = read(`commits/${sha}/pulls?per_page=100`);
   assert(pulls.length < 100, 'Potentially truncated PR list');
@@ -190,13 +210,12 @@ export function collectChange(sha, workflows, read) {
   };
   const names = required(change);
   const runs = complete(read(`actions/runs?head_sha=${head}&per_page=100`), 'workflow_runs');
-  const checks = complete(read(`commits/${head}/check-runs?per_page=100`), 'check_runs');
+  const filter = runs.some((run) => run.run_attempt > 1) ? 'filter=all&' : '';
+  const checks = complete(read(`commits/${head}/check-runs?${filter}per_page=100`), 'check_runs');
   for (const raw of runs) {
     const run = {
       id: raw.id,
       path: raw.path,
-      attempt: raw.run_attempt,
-      result: raw.conclusion,
       head: raw.head_sha,
       branch: raw.head_branch,
       event: raw.event,
@@ -206,6 +225,9 @@ export function collectChange(sha, workflows, read) {
     if (run.path !== ci && !(run.path === security && names.includes(coverage))) continue;
     if (pr && raw.pull_requests.length && !raw.pull_requests.some((p) => p.number === pr.number))
       continue;
+    const snapshot = atMerge(raw, change.merged, read);
+    run.attempt = snapshot.run_attempt;
+    run.result = snapshot.conclusion;
     for (let attempt = 1; attempt <= run.attempt; attempt++) {
       const page = read(`actions/runs/${run.id}/attempts/${attempt}/jobs?per_page=100`);
       for (const job of complete(page, 'jobs')) {
