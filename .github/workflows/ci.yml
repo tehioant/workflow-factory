@@ -84,6 +84,8 @@ jobs:
       - run: npm ci --prefix desktop --ignore-scripts --no-audit --no-fund
       - name: Verify source (including the 200-case aggregate test gate)
         run: npm run --no-if-present verify
+      - name: Check frontend bundle budget
+        run: node scripts/bundle-budget.mjs
       - name: Compile and package bundled desktop assets (no launch or upload)
         working-directory: desktop
         run: npm exec -- tauri build --debug --bundles deb
