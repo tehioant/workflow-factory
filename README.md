@@ -25,9 +25,9 @@ Provision the [host prerequisites](desktop/docs/checks.md#toolchain-and-installs
 
 ## Runtime and authentication limits
 
-Editing, save/reopen and retained inspection need neither Docker nor authentication. Runtime setup is explicit, not part of startup/install. [Runtime policy](desktop/docs/runtime.md) specifies the fixed CLI/socket/image; [execution and managed auth](desktop/docs/single-block-run.md) describes the conditional Linux source path, native Secret Service, trusted rootful Docker 28+, host/cgroup protections and fresh native consent. The Settings readiness module only probes/plans and always reports `executionReady=false`; it is not execution authorization.
+Editing, save/reopen and retained inspection need neither Docker nor authentication. Runtime setup is explicit, not part of startup/install. [Runtime policy](desktop/docs/runtime.md) specifies the fixed CLI/socket/image; [execution and managed auth](desktop/docs/single-block-run.md) describes conditional agent paths on Linux (Secret Service and trusted rootful Docker 28+) and macOS (Keychain and the checked Docker Desktop Linux VM). Both require host protections and fresh native consent. The Settings readiness module only probes/plans and always reports `executionReady=false`; it is not execution authorization.
 
-Only independently acquired **app-owned** managed sessions may authorize execution. No host Codex/Hermes credential import, API-key/paid fallback or automatic login is provided. Settings opens the separately permissioned native sign-in surface; controls are not live authentication qualification. **macOS execution remains fail-closed**; editor packaging does not enable it. Both isolation modes retain current-cache, ownership, egress and cleanup guards. Live auth, containment and tmpfs continuity remain separate qualification gates, not inferred from mocked tests.
+Agent execution requires an independently acquired **app-owned** managed session. No host Codex/Hermes credential import, API-key/paid fallback or automatic login is provided. Settings opens the separately permissioned native sign-in surface; controls are not live authentication qualification. Unknown or unmet prerequisites block execution on either host. Packaging the editor does not qualify execution. Both isolation modes retain current-cache, ownership, egress and cleanup guards. Live auth, containment and tmpfs continuity remain separate qualification gates, not inferred from mocked tests.
 
 ## Saved data is preserved
 
@@ -40,7 +40,7 @@ Private `definitions.sqlite3`, adjacent backups/journals and webview preferences
 
 ## Development and delivery status
 
-See the [contributor workflow](CONTRIBUTING.md) and [agent guide](AGENTS.md). Use the [domain glossary](GLOSSARY.md) and [architecture decision records](docs/adr/README.md) for shared terminology and design rationale.
+See the [contributor workflow](CONTRIBUTING.md) and [agent guide](AGENTS.md). Use the [architecture map](docs/architecture.md), [domain glossary](GLOSSARY.md) and [architecture decision records](docs/adr/README.md) for shared terminology and design rationale.
 
 Install the opt-in [pre-commit checks](desktop/docs/checks.md#pre-commit-and-secret-checks) after the frozen installs.
 

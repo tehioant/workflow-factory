@@ -29,6 +29,18 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       # This job is already required on main. Keep the check name unchanged.
+      - name: Lint GitHub Actions workflows
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          tools=$(mktemp -d "$RUNNER_TEMP/actionlint.XXXXXXXX")
+          version=1.7.12
+          digest=8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+          curl -fsSL --max-time 30 "https://github.com/rhysd/actionlint/releases/download/v${version}/actionlint_${version}_linux_amd64.tar.gz" -o "$tools/archive.tar.gz"
+          printf '%s  %s\n' "$digest" "$tools/archive.tar.gz" | sha256sum --check -
+          tar -xzf "$tools/archive.tar.gz" -C "$tools" actionlint
+          "$tools/actionlint" -shellcheck= -pyflakes=
       - name: Block new secrets in Git history
         env:
           SCAN_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
