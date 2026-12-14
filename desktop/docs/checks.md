@@ -38,14 +38,14 @@ For restricted local work, run only admitted primitives or explicitly selected t
 
 ## CI jobs and exact-candidate merge gate
 
-Ubuntu 24.04 x86_64 and macOS 15 arm64 have eight-minute job limits for cold toolchain setup, compilation, packaging and cache saves. Both jobs must pass full source verification and separate native debug packaging. macOS Intel is no longer covered by routine CI; the [Intel native-host build instructions](distribution.md#build-explicitly-on-a-native-host) are unchanged. No package is launched, uploaded or released. Report any exceeded budget rather than raising it, filtering tests or sharding.
+Routine CI runs on Ubuntu 24.04 x86_64 only. It no longer tests macOS or builds a DMG. The [manual native-host build instructions](distribution.md#build-explicitly-on-a-native-host) are unchanged. No package is launched, uploaded or released.
 
-**Settings handoff only; no rule is activated by this source change.** Once remote CI is separately authorized, retain the workflow run ID/attempt tied to the exact reviewed PR head. The default `pull_request` checkout tests GitHub's merge ref, not a bare head checkout. Record the tested merge SHA, verify that it combines the reviewed head and current `main`, and compare its tree with the reviewed integration tree. If either head or base changes, qualify a fresh reviewed candidate and run; do not reuse an old result. Confirm the run and each of the following jobs completed with `success`, including both the `Verify source (including the 200-case aggregate test gate)` and `Compile and package bundled desktop assets (no launch or upload)` steps:
+Require both GitHub Actions checks on the up-to-date PR against `main`:
 
-- `Focused checks and local package (ubuntu-24.04)`
-- `Focused checks and local package (macos-15)`
+- `Focused checks and local package (ubuntu-24.04)` — full source verification, the introduced-history secret scan and debug `.deb` packaging within eight minutes.
+- `Focused editor and provider coverage` — the [editor and provider coverage floors](qualification.md) within six minutes.
 
-Verify the actual check-run contexts and GitHub Actions source in that eligible run before applying any rule. With separate settings authorization, require pull requests and both listed contexts on exactly `main`, from GitHub Actions, with the branch up to date and no bypass, using the existing plan. Read back the effective rule and recheck the exact head, tested merge, job conclusions and both required steps before an authorized merge. Missing, stale, skipped, neutral, failed or cancelled required work is not readiness, even if a status looks mergeable. If CI or settings/readback cannot be authorized or verified, keep the live gate open. An authorized merge needs its own successful `push`-to-`main` run evidence on the exact integrated commit; do not substitute the PR run.
+After CI authorization, record both workflow run IDs and attempts for the reviewed head. Verify the tested GitHub merge ref combines that head with current `main` and has the reviewed tree. If either changes, qualify the new candidate. Check the effective rules, job identities and required steps; skipped, stale, failed or cancelled checks do not qualify. Never bypass checks, raise budgets or filter tests to pass. Verify the automatic `main` runs separately on the merged commit.
 
 Only CI disables dev/test debug symbols and incremental compilation (`CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 CARGO_INCREMENTAL=0`) to reduce compilation and cache archive work. Debug assertions, all focused checks and native packaging remain enabled; local defaults, release profiles and toolchain pins are unchanged. The Rust cache key includes architecture and this profile policy so older symbol-heavy artifacts are not restored.
 
