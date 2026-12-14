@@ -22,7 +22,10 @@ const ci = [
 function probe(platform, reject = '') {
   const calls = [];
   const host = platform === 'linux' ? 'x86_64-unknown-linux-gnu' : 'aarch64-apple-darwin';
-  const run = (program, args, { cwd }) => {
+  const run = (program, args, { cwd, env }) => {
+    if (program === 'rustc' || program === 'cargo') {
+      assert.equal(env?.RUSTUP_AUTO_INSTALL, '0', 'setup must disable rustup auto-install');
+    }
     calls.push([cwd, program, ...args]);
     const key = program === process.execPath ? args[1] : program;
     if (key === reject || args[0] === reject) return { status: 17 };

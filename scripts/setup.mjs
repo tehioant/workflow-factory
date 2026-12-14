@@ -20,6 +20,7 @@ export function setup({
   function check(program, args, options = {}) {
     const result = run(program, args, {
       cwd: desktop,
+      env: { ...process.env, RUSTUP_AUTO_INSTALL: '0' },
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'inherit'],
       ...options,
