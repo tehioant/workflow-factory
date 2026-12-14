@@ -48,13 +48,15 @@ export function timeVerify(cache, { run = spawnSync, now = () => performance.now
   const elapsedMs = now() - start;
   const { status, signal, error } = result;
   const complete = Number.isInteger(status) && !signal && !error;
+  let outcome = 'incomplete';
+  if (complete) outcome = status === 0 ? 'passed' : 'failed';
   return {
     ...context,
     elapsedMs,
     status: status ?? null,
     signal: signal ?? null,
     error: error?.message ?? null,
-    outcome: !complete ? 'incomplete' : status === 0 ? 'passed' : 'failed',
+    outcome,
     exitCode: complete ? status : status || 1,
   };
 }
