@@ -4,13 +4,17 @@
 
 Select the exact Node in [`.node-version`](../../.node-version) and npm in the root [`package.json`](../../package.json)'s `packageManager`. Use the official Node distribution for that revision (it bundles the pinned npm), or a version manager that selects the same pair on `PATH`. The `engines.node` range is a compatibility floor, not the verification pin. CI's `setup-node` reads `.node-version`, then the same preflight as contributors prints actual versions and rejects mismatches before dependency installation. Do not upgrade npm to `latest` to resolve a mismatch; restore the pinned pair.
 
-Provision the pinned [Rust toolchain](../rust-toolchain.toml) and [native Tauri prerequisites](distribution.md#build-explicitly-on-a-native-host). From the repository root:
+On a trusted host, provision [Rust with rustfmt and Clippy](../rust-toolchain.toml), Python 3.10+ (`python3`, for the resource fixture), and the [native prerequisites](distribution.md#build-explicitly-on-a-native-host). On Ubuntu, include `python3`, `build-essential` and `pkg-config` alongside the listed development libraries; `patchelf` is for packaging. On macOS, install the Command Line Tools and ensure a supported Python is on PATH. Setup checks the selected tools; it does not install system packages. Provision the pinned toolchain first. Setup sets `RUSTUP_AUTO_INSTALL=0` for its prerequisite checks and installs so rustup refuses a missing toolchain instead of downloading it.
+
+From the repository root, without provider credentials:
 
 ```sh
-node desktop/scripts/verify-source.mjs --toolchain-only &&
-npm ci --ignore-scripts --no-audit --no-fund &&
-npm ci --prefix desktop --ignore-scripts --no-audit --no-fund
+npm run setup
 ```
+
+This checks Node/npm, Rust and its components, Python, and Linux development headers/libraries or the macOS SDK and compiler tools before fetching locked Cargo dependencies for the host. It then replaces root and desktop `node_modules` with `npm ci` including development dependencies, with lifecycle scripts, audit and funding messages disabled. It doesn't build the worker, start Docker, launch the app, enable hooks or run tests. Registry access is needed unless the caches are complete (`CARGO_NET_OFFLINE=true npm_config_offline=true npm run setup`). On failure, correct the named prerequisite or registry/cache problem and rerun; setup stops at the first failure without rolling back earlier installs. Do not regenerate locks to fix a missing cached dependency.
+
+[`.env.example`](../../.env.example) lists the optional direct-provider bindings with empty values. It is documentation only: don't copy or populate it. Use [native launch bindings](model-providers.md#environment-binding-and-readiness) only for separately approved direct runs.
 
 ## Pre-commit and secret checks
 
