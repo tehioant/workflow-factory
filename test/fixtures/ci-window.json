@@ -1,0 +1,867 @@
+[
+  {
+    "sha": "5dee7af367aea61b6c5891a8ab1248f5c388acd8",
+    "pr": 74,
+    "head": "fbd4fda2c28f30567f65ac4dcaf6f08ade7aad2f",
+    "merged": "2026-12-14T21:59:21Z",
+    "runs": [
+      {
+        "id": 49402901309,
+        "path": ".github/workflows/security.yml",
+        "attempt": 1,
+        "result": "success",
+        "jobs": [
+          {
+            "id": 152057258377,
+            "attempt": 1,
+            "name": "Focused editor and provider coverage",
+            "start": "2026-12-14T21:57:07Z",
+            "end": "2026-12-14T21:57:42Z",
+            "result": "success",
+            "check": "success",
+            "steps": [
+              "Enforce focused frontend coverage",
+              "Enforce focused provider coverage"
+            ]
+          }
+        ],
+        "head": "fbd4fda2c28f30567f65ac4dcaf6f08ade7aad2f",
+        "branch": "docs/atlas-l3-guides",
+        "event": "pull_request"
+      },
+      {
+        "id": 49402901208,
+        "path": ".github/workflows/ci.yml",
+        "attempt": 1,
+        "result": "success",
+        "jobs": [
+          {
+            "id": 152057257444,
+            "attempt": 1,
+            "name": "Focused checks and local package (ubuntu-24.04)",
+            "start": "2026-12-14T21:57:08Z",
+            "end": "2026-12-14T21:59:07Z",
+            "result": "success",
+            "check": "success",
+            "steps": [
+              "Lint GitHub Actions workflows",
+              "Verify source (including the 200-case aggregate test gate)",
+              "Compile and package bundled desktop assets (no launch or upload)"
+            ]
+          }
+        ],
+        "head": "fbd4fda2c28f30567f65ac4dcaf6f08ade7aad2f",
+        "branch": "docs/atlas-l3-guides",
+        "event": "pull_request"
+      }
+    ],
+    "workflows": "e01b9528ec1c9992f578e8c860c89b2bcfa938b4",
+    "branch": "docs/atlas-l3-guides"
+  },
+  {
+    "sha": "047384f2f17fe60f793946042627a42f8e90da8e",
+    "pr": 72,
+    "head": "b661cd9b83c38081fd3d7c7cf7a035dcb0aa274b",
+    "merged": "2026-12-14T21:54:19Z",
+    "runs": [
+      {
+        "id": 49401896061,
+        "path": ".github/workflows/security.yml",
+        "attempt": 1,
+        "result": "success",
+        "jobs": [
+          {
+            "id": 152053679027,
+            "attempt": 1,
+            "name": "Focused editor and provider coverage",
+            "start": "2026-12-14T21:51:55Z",
+            "end": "2026-12-14T21:52:48Z",
+            "result": "success",
+            "check": "success",
+            "steps": [
+              "Enforce focused frontend coverage",
+              "Enforce focused provider coverage"
+            ]
+          }
+        ],
+        "head": "b661cd9b83c38081fd3d7c7cf7a035dcb0aa274b",
+        "branch": "chore/atlas-setup-l2",
+        "event": "pull_request"
+      },
+      {
+        "id": 49401895990,
+        "path": ".github/workflows/ci.yml",
+        "attempt": 1,
+        "result": "success",
+        "jobs": [
+          {
+            "id": 152053678309,
+            "attempt": 1,
+            "name": "Focused checks and local package (ubuntu-24.04)",
+            "start": "2026-12-14T21:51:55Z",
+            "end": "2026-12-14T21:53:46Z",
+            "result": "success",
+            "check": "success",
+            "steps": [
+              "Verify source (including the 200-case aggregate test gate)",
+              "Compile and package bundled desktop assets (no launch or upload)"
+            ]
+          }
+        ],
+        "head": "b661cd9b83c38081fd3d7c7cf7a035dcb0aa274b",
+        "branch": "chore/atlas-setup-l2",
+        "event": "pull_request"
+      }
+    ],
+    "workflows": "8d84965010f7a9bd909610f6f410ffc24271bb01",
+    "branch": "chore/atlas-setup-l2"
+  },
+  {
+    "sha": "149b6173694bda207ef68f8f71c720424d500e8c",
+    "pr": 71,
+    "head": "1bce4c53c83c4e3e3f2bbf25a26d1da024d2fa05",
+    "merged": "2026-12-14T21:15:48Z",
+    "runs": [
+      {
+        "id": 49393815726,
+        "path": ".github/workflows/security.yml",
+        "attempt": 1,
+        "result": "success",
+        "jobs": [
+          {
+            "id": 152024876890,
+            "attempt": 1,
+            "name": "Focused editor and provider coverage",
+            "start": "2026-12-14T21:11:27Z",
+            "end": "2026-12-14T21:12:28Z",
+            "result": "success",
+            "check": "success",
+            "steps": [
+              "Enforce focused frontend coverage",
+              "Enforce focused provider coverage"
+            ]
+          }
+        ],
+        "head": "1bce4c53c83c4e3e3f2bbf25a26d1da024d2fa05",
+        "branch": "ci/ubuntu-only",
+        "event": "pull_request"
+      },
+      {
+        "id": 49393815761,
+        "path": ".github/workflows/ci.yml",
+        "attempt": 1,
+        "result": "success",
+        "jobs": [
+          {
+            "id": 152024876820,
+            "attempt": 1,
+            "name": "Focused checks and local package (ubuntu-24.04)",
+            "start": "2026-12-14T21:11:27Z",
+            "end": "2026-12-14T21:15:23Z",
+            "result": "success",
+            "check": "success",
+            "steps": [
+              "Verify source (including the 200-case aggregate test gate)",
+              "Compile and package bundled desktop assets (no launch or upload)"
+            ]
+          }
+        ],
+        "head": "1bce4c53c83c4e3e3f2bbf25a26d1da024d2fa05",
+        "branch": "ci/ubuntu-only",
+        "event": "pull_request"
+      }
+    ],
+    "workflows": "8d84965010f7a9bd909610f6f410ffc24271bb01",
+    "branch": "ci/ubuntu-only"
+  },
+  {
+    "sha": "750342f859b289be56b3d0ff9f046125b811f313",
+    "pr": 69,
+    "head": "9bb55d7d78dd4583e35b34a1b59405a44aaf8c7f",
+    "merged": "2026-12-14T15:51:19Z",
+    "runs": [
+      {
+        "id": 49275474756,
+        "path": ".github/workflows/security.yml",
+        "attempt": 1,
+        "result": "success",
+        "jobs": [
+          {
+            "id": 151604385459,
+            "attempt": 1,
+            "name": "Focused editor and provider coverage",
+            "start": "2026-12-14T11:26:31Z",
+            "end": "2026-12-14T11:27:13Z",
+            "result": "success",
+            "check": "success",
+            "steps": [
+              "Enforce focused frontend coverage",
+              "Enforce focused provider coverage"
+            ]
+          }
+        ],
+        "head": "9bb55d7d78dd4583e35b34a1b59405a44aaf8c7f",
+        "branch": "dependabot/cargo/desktop/serde_json-1.0.157",
+        "event": "pull_request"
+      },
+      {
+        "id": 49275474875,
+        "path": ".github/workflows/ci.yml",
+        "attempt": 1,
+        "result": "success",
+        "jobs": [
+          {
+            "id": 151604385936,
+            "attempt": 1,
+            "name": "Focused checks and local package (ubuntu-24.04)",
+            "start": "2026-12-14T11:26:40Z",
+            "end": "2026-12-14T11:29:17Z",
+            "result": "success",
+            "check": "success",
+            "steps": [
+              "Verify source (including the 200-case aggregate test gate)",
+              "Compile and package bundled desktop assets (no launch or upload)"
+            ]
+          },
+          {
+            "id": 151604386217,
+            "attempt": 1,
+            "name": "Focused checks and local package (macos-15)",
+            "start": "2026-12-14T11:31:32Z",
+            "end": "2026-12-14T11:34:29Z",
+            "result": "success",
+            "check": "success",
+            "steps": [
+              "Verify source (including the 200-case aggregate test gate)",
+              "Compile and package bundled desktop assets (no launch or upload)"
+            ]
+          }
+        ],
+        "head": "9bb55d7d78dd4583e35b34a1b59405a44aaf8c7f",
+        "branch": "dependabot/cargo/desktop/serde_json-1.0.157",
+        "event": "pull_request"
+      }
+    ],
+    "workflows": "5e90d5b828038744d5cfae3e0d3df43855739d66",
+    "branch": "dependabot/cargo/desktop/serde_json-1.0.157"
+  },
+  {
+    "sha": "f9f7ff3eadec6396136bbee87486188876714610",
+    "pr": 67,
+    "head": "999a28f69837d3237911467990063c2252a85ef6",
+    "merged": "2026-12-14T11:25:27Z",
+    "runs": [
+      {
+        "id": 49274790308,
+        "path": ".github/workflows/security.yml",
+        "attempt": 1,
+        "result": "success",
+        "jobs": [
+          {
+            "id": 151602015942,
+            "attempt": 1,
+            "name": "Focused editor and provider coverage",
+            "start": "2026-12-14T11:22:33Z",
+            "end": "2026-12-14T11:23:04Z",
+            "result": "success",
+            "check": "success",
+            "steps": [
+              "Enforce focused frontend coverage",
+              "Enforce focused provider coverage"
+            ]
+          }
+        ],
+        "head": "999a28f69837d3237911467990063c2252a85ef6",
+        "branch": "chore/dependabot-cooldown",
+        "event": "pull_request"
+      },
+      {
+        "id": 49274790236,
+        "path": ".github/workflows/ci.yml",
+        "attempt": 1,
+        "result": "success",
+        "jobs": [
+          {
+            "id": 151602015304,
+            "attempt": 1,
+            "name": "Focused checks and local package (macos-15)",
+            "start": "2026-12-14T11:22:34Z",
+            "end": "2026-12-14T11:24:51Z",
+            "result": "success",
+            "check": "success",
+            "steps": [
+              "Verify source (including the 200-case aggregate test gate)",
+              "Compile and package bundled desktop assets (no launch or upload)"
+            ]
+          },
+          {
+            "id": 151602015908,
+            "attempt": 1,
+            "name": "Focused checks and local package (ubuntu-24.04)",
+            "start": "2026-12-14T11:22:33Z",
+            "end": "2026-12-14T11:24:26Z",
+            "result": "success",
+            "check": "success",
+            "steps": [
+              "Verify source (including the 200-case aggregate test gate)",
+              "Compile and package bundled desktop assets (no launch or upload)"
+            ]
+          }
+        ],
+        "head": "999a28f69837d3237911467990063c2252a85ef6",
+        "branch": "chore/dependabot-cooldown",
+        "event": "pull_request"
+      }
+    ],
+    "workflows": "5e90d5b828038744d5cfae3e0d3df43855739d66",
+    "branch": "chore/dependabot-cooldown"
+  },
+  {
+    "sha": "9629f82428b3d0edf8f526ae040fdec4fd5bd029",
+    "pr": 66,
+    "head": "93fe1042ff8d8d421ce0f060ddd707f01df5d0ed",
+    "merged": "2026-12-13T15:23:53Z",
+    "runs": [
+      {
+        "id": 49127128604,
+        "path": ".github/workflows/ci.yml",
+        "attempt": 1,
+        "result": "success",
+        "jobs": [
+          {
+            "id": 151121398232,
+            "attempt": 1,
+            "name": "Focused checks and local package (ubuntu-24.04)",
+            "start": "2026-12-13T15:21:11Z",
+            "end": "2026-12-13T15:23:09Z",
+            "result": "success",
+            "check": "success",
+            "steps": [
+              "Verify source (including the 200-case aggregate test gate)",
+              "Compile and package bundled desktop assets (no launch or upload)"
+            ]
+          },
+          {
+            "id": 151121398435,
+            "attempt": 1,
+            "name": "Focused checks and local package (macos-15)",
+            "start": "2026-12-13T15:21:11Z",
+            "end": "2026-12-13T15:23:05Z",
+            "result": "success",
+            "check": "success",
+            "steps": [
+              "Verify source (including the 200-case aggregate test gate)",
+              "Compile and package bundled desktop assets (no launch or upload)"
+            ]
+          }
+        ],
+        "head": "93fe1042ff8d8d421ce0f060ddd707f01df5d0ed",
+        "branch": "chore/atlas-level3-readiness",
+        "event": "pull_request"
+      }
+    ],
+    "workflows": "5e90d5b828038744d5cfae3e0d3df43855739d66",
+    "branch": "chore/atlas-level3-readiness"
+  },
+  {
+    "sha": "17a4e0c2d4cb9056e3d4cf44088c080bb801b50c",
+    "pr": 65,
+    "head": "19e34d8af1fcfd48f2d3cb249279492857ddd5cc",
+    "merged": "2026-12-13T14:16:53Z",
+    "runs": [
+      {
+        "id": 49119987197,
+        "path": ".github/workflows/ci.yml",
+        "attempt": 1,
+        "result": "success",
+        "jobs": [
+          {
+            "id": 151098855254,
+            "attempt": 1,
+            "name": "Focused checks and local package (macos-15)",
+            "start": "2026-12-13T14:12:56Z",
+            "end": "2026-12-13T14:15:44Z",
+            "result": "success",
+            "check": "success",
+            "steps": [
+              "Verify source (including the 200-case aggregate test gate)",
+              "Compile and package bundled desktop assets (no launch or upload)"
+            ]
+          },
+          {
+            "id": 151098855434,
+            "attempt": 1,
+            "name": "Focused checks and local package (ubuntu-24.04)",
+            "start": "2026-12-13T14:12:55Z",
+            "end": "2026-12-13T14:14:52Z",
+            "result": "success",
+            "check": "success",
+            "steps": [
+              "Verify source (including the 200-case aggregate test gate)",
+              "Compile and package bundled desktop assets (no launch or upload)"
+            ]
+          }
+        ],
+        "head": "19e34d8af1fcfd48f2d3cb249279492857ddd5cc",
+        "branch": "chore/agent-readiness-contributor-checks",
+        "event": "pull_request"
+      }
+    ],
+    "workflows": "44c6ac8b598e763dd85d455cda80ea6fdc3e3c0b",
+    "branch": "chore/agent-readiness-contributor-checks"
+  },
+  {
+    "sha": "fa8c4ee77009b6438cd0dd996d1e577a227efb2e",
+    "pr": 64,
+    "head": "805c2ac45befc5c045f36e477ace06ff2fe31aa3",
+    "merged": "2026-12-13T12:30:01Z",
+    "runs": [
+      {
+        "id": 49109394035,
+        "path": ".github/workflows/ci.yml",
+        "attempt": 1,
+        "result": "success",
+        "jobs": [
+          {
+            "id": 151065432513,
+            "attempt": 1,
+            "name": "Focused checks and local package (macos-15)",
+            "start": "2026-12-13T12:26:53Z",
+            "end": "2026-12-13T12:29:22Z",
+            "result": "success",
+            "check": "success",
+            "steps": [
+              "Verify source (including the 200-case aggregate test gate)",
+              "Compile and package bundled desktop assets (no launch or upload)"
+            ]
+          },
+          {
+            "id": 151065432787,
+            "attempt": 1,
+            "name": "Focused checks and local package (ubuntu-24.04)",
+            "start": "2026-12-13T12:26:53Z",
+            "end": "2026-12-13T12:28:56Z",
+            "result": "success",
+            "check": "success",
+            "steps": [
+              "Verify source (including the 200-case aggregate test gate)",
+              "Compile and package bundled desktop assets (no launch or upload)"
+            ]
+          }
+        ],
+        "head": "805c2ac45befc5c045f36e477ace06ff2fe31aa3",
+        "branch": "ci/check-source-formatting",
+        "event": "pull_request"
+      }
+    ],
+    "workflows": "0abec5f52be9debee75e4abcc71d3b07e0a23a77",
+    "branch": "ci/check-source-formatting"
+  },
+  {
+    "sha": "3dec48287e4e1245f5308a0df40770a20a62a17c",
+    "pr": 63,
+    "head": "f6f7c0cb0d98966214c66ba7b326f2bd5166a654",
+    "merged": "2026-12-12T12:51:01Z",
+    "runs": [
+      {
+        "id": 48976036681,
+        "path": ".github/workflows/ci.yml",
+        "attempt": 1,
+        "result": "success",
+        "jobs": [
+          {
+            "id": 150637600891,
+            "attempt": 1,
+            "name": "Focused checks and local package (macos-15)",
+            "start": "2026-12-12T12:47:42Z",
+            "end": "2026-12-12T12:49:43Z",
+            "result": "success",
+            "check": "success",
+            "steps": [
+              "Verify source (including the 200-case aggregate test gate)",
+              "Compile and package bundled desktop assets (no launch or upload)"
+            ]
+          },
+          {
+            "id": 150637601170,
+            "attempt": 1,
+            "name": "Focused checks and local package (ubuntu-24.04)",
+            "start": "2026-12-12T12:47:42Z",
+            "end": "2026-12-12T12:49:39Z",
+            "result": "success",
+            "check": "success",
+            "steps": [
+              "Verify source (including the 200-case aggregate test gate)",
+              "Compile and package bundled desktop assets (no launch or upload)"
+            ]
+          }
+        ],
+        "head": "f6f7c0cb0d98966214c66ba7b326f2bd5166a654",
+        "branch": "chore/complete-level-one",
+        "event": "pull_request"
+      }
+    ],
+    "workflows": "0abec5f52be9debee75e4abcc71d3b07e0a23a77",
+    "branch": "chore/complete-level-one"
+  },
+  {
+    "sha": "e00bccfbb06257d2fb4c50e20252a06dc87a02df",
+    "pr": 62,
+    "head": "b9ccad2ee3b791cf66d65024ba52c179562e09a0",
+    "merged": "2026-12-12T12:38:37Z",
+    "runs": [
+      {
+        "id": 48969582865,
+        "path": ".github/workflows/ci.yml",
+        "attempt": 1,
+        "result": "success",
+        "jobs": [
+          {
+            "id": 150617088387,
+            "attempt": 1,
+            "name": "Focused checks and local package (ubuntu-24.04)",
+            "start": "2026-12-12T11:37:20Z",
+            "end": "2026-12-12T11:39:10Z",
+            "result": "success",
+            "check": "success",
+            "steps": [
+              "Verify source (including the 200-case aggregate test gate)",
+              "Compile and package bundled desktop assets (no launch or upload)"
+            ]
+          },
+          {
+            "id": 150617088582,
+            "attempt": 1,
+            "name": "Focused checks and local package (macos-15)",
+            "start": "2026-12-12T11:37:21Z",
+            "end": "2026-12-12T11:39:22Z",
+            "result": "success",
+            "check": "success",
+            "steps": [
+              "Verify source (including the 200-case aggregate test gate)",
+              "Compile and package bundled desktop assets (no launch or upload)"
+            ]
+          }
+        ],
+        "head": "b9ccad2ee3b791cf66d65024ba52c179562e09a0",
+        "branch": "ci/allow-cold-native-build-budget",
+        "event": "pull_request"
+      }
+    ],
+    "workflows": "0abec5f52be9debee75e4abcc71d3b07e0a23a77",
+    "branch": "ci/allow-cold-native-build-budget"
+  },
+  {
+    "sha": "5505702370839591fa54ab3a2c6ba72d437b2a2e",
+    "pr": 61,
+    "head": "34f7ec89ccbc8e969e80cabab947209b1f6acbdf",
+    "merged": "2026-12-11T23:26:24Z",
+    "runs": [
+      {
+        "id": 48894457779,
+        "path": ".github/workflows/ci.yml",
+        "attempt": 2,
+        "result": "success",
+        "jobs": [
+          {
+            "id": 150369215514,
+            "attempt": 1,
+            "name": "Focused checks and local package (macos-15)",
+            "start": "2026-12-11T23:02:59Z",
+            "end": "2026-12-11T23:06:11Z",
+            "result": "failure",
+            "check": null,
+            "steps": [
+              "Verify source (including the 200-case aggregate test gate)"
+            ]
+          },
+          {
+            "id": 150369215748,
+            "attempt": 1,
+            "name": "Focused checks and local package (macos-15-intel)",
+            "start": "2026-12-11T23:02:59Z",
+            "end": "2026-12-11T23:07:05Z",
+            "result": "success",
+            "check": null,
+            "steps": [
+              "Verify source (including the 200-case aggregate test gate)",
+              "Compile and package bundled desktop assets (no launch or upload)"
+            ]
+          },
+          {
+            "id": 150369215900,
+            "attempt": 1,
+            "name": "Focused checks and local package (ubuntu-24.04)",
+            "start": "2026-12-11T23:02:59Z",
+            "end": "2026-12-11T23:04:52Z",
+            "result": "success",
+            "check": null,
+            "steps": [
+              "Verify source (including the 200-case aggregate test gate)",
+              "Compile and package bundled desktop assets (no launch or upload)"
+            ]
+          },
+          {
+            "id": 150377880137,
+            "attempt": 2,
+            "name": "Focused checks and local package (macos-15)",
+            "start": "2026-12-11T23:20:21Z",
+            "end": "2026-12-11T23:24:16Z",
+            "result": "success",
+            "check": "success",
+            "steps": [
+              "Verify source (including the 200-case aggregate test gate)",
+              "Compile and package bundled desktop assets (no launch or upload)"
+            ]
+          },
+          {
+            "id": 150377882016,
+            "attempt": 2,
+            "name": "Focused checks and local package (macos-15-intel)",
+            "start": "2026-12-11T23:02:59Z",
+            "end": "2026-12-11T23:07:05Z",
+            "result": "success",
+            "check": "success",
+            "steps": [
+              "Verify source (including the 200-case aggregate test gate)",
+              "Compile and package bundled desktop assets (no launch or upload)"
+            ]
+          },
+          {
+            "id": 150377942848,
+            "attempt": 2,
+            "name": "Focused checks and local package (ubuntu-24.04)",
+            "start": "2026-12-11T23:02:59Z",
+            "end": "2026-12-11T23:04:52Z",
+            "result": "success",
+            "check": "success",
+            "steps": [
+              "Verify source (including the 200-case aggregate test gate)",
+              "Compile and package bundled desktop assets (no launch or upload)"
+            ]
+          }
+        ],
+        "head": "34f7ec89ccbc8e969e80cabab947209b1f6acbdf",
+        "branch": "feat/workflow-factory-agent-readiness",
+        "event": "pull_request"
+      }
+    ],
+    "workflows": "a3e7c07431ea170357dc7a1c817ce072f8e35954",
+    "branch": "feat/workflow-factory-agent-readiness"
+  },
+  {
+    "sha": "1513667785de22fc3b31d0df4a5047f05cb3487a",
+    "pr": null,
+    "head": "1513667785de22fc3b31d0df4a5047f05cb3487a",
+    "merged": null,
+    "runs": [
+      {
+        "id": 43879639098,
+        "path": ".github/workflows/ci.yml",
+        "attempt": 1,
+        "result": "cancelled",
+        "jobs": [
+          {
+            "id": 133341761691,
+            "attempt": 1,
+            "name": "Focused checks and local package (macos-15)",
+            "start": "2026-11-16T13:50:23Z",
+            "end": "2026-11-16T13:54:13Z",
+            "result": "success",
+            "check": "success",
+            "steps": [
+              "All focused tests with one repository-wide 200-case gate",
+              "Compile and package bundled desktop assets (no launch or upload)"
+            ]
+          },
+          {
+            "id": 133341762098,
+            "attempt": 1,
+            "name": "Focused checks and local package (macos-15-intel)",
+            "start": "2026-11-16T13:50:22Z",
+            "end": "2026-11-16T14:00:48Z",
+            "result": "cancelled",
+            "check": "cancelled",
+            "steps": [
+              "All focused tests with one repository-wide 200-case gate"
+            ]
+          },
+          {
+            "id": 133341762143,
+            "attempt": 1,
+            "name": "Focused checks and local package (ubuntu-24.04)",
+            "start": "2026-11-16T13:50:20Z",
+            "end": "2026-11-16T13:54:07Z",
+            "result": "success",
+            "check": "success",
+            "steps": [
+              "All focused tests with one repository-wide 200-case gate",
+              "Compile and package bundled desktop assets (no launch or upload)"
+            ]
+          }
+        ],
+        "head": "1513667785de22fc3b31d0df4a5047f05cb3487a",
+        "branch": "main",
+        "event": "push"
+      }
+    ],
+    "workflows": "71dc9119be5c04a3dbedf8e1ca8f407673fa0bba",
+    "branch": "main"
+  },
+  {
+    "sha": "227e74e241c6b22a57263e02b3d6d5f6c458d241",
+    "pr": null,
+    "head": "227e74e241c6b22a57263e02b3d6d5f6c458d241",
+    "merged": null,
+    "runs": [
+      {
+        "id": 43876405758,
+        "path": ".github/workflows/ci.yml",
+        "attempt": 1,
+        "result": "failure",
+        "jobs": [
+          {
+            "id": 133330498841,
+            "attempt": 1,
+            "name": "Focused checks and local package (macos-15)",
+            "start": "2026-11-16T13:40:32Z",
+            "end": "2026-11-16T13:43:04Z",
+            "result": "failure",
+            "check": "failure",
+            "steps": []
+          },
+          {
+            "id": 133330499231,
+            "attempt": 1,
+            "name": "Focused checks and local package (ubuntu-24.04)",
+            "start": "2026-11-16T13:30:28Z",
+            "end": "2026-11-16T13:33:26Z",
+            "result": "failure",
+            "check": "failure",
+            "steps": []
+          },
+          {
+            "id": 133330499398,
+            "attempt": 1,
+            "name": "Focused checks and local package (macos-15-intel)",
+            "start": "2026-11-16T13:30:29Z",
+            "end": "2026-11-16T13:36:59Z",
+            "result": "failure",
+            "check": "failure",
+            "steps": []
+          }
+        ],
+        "head": "227e74e241c6b22a57263e02b3d6d5f6c458d241",
+        "branch": "main",
+        "event": "push"
+      }
+    ],
+    "workflows": "71dc9119be5c04a3dbedf8e1ca8f407673fa0bba",
+    "branch": "main"
+  },
+  {
+    "sha": "0c64b7ef37940086e984b2da77eef366b2154f32",
+    "pr": null,
+    "head": "0c64b7ef37940086e984b2da77eef366b2154f32",
+    "merged": null,
+    "runs": [],
+    "workflows": "71dc9119be5c04a3dbedf8e1ca8f407673fa0bba",
+    "branch": "main"
+  },
+  {
+    "sha": "6fb633a849b2dcb557916c73b85ba31a386d7291",
+    "pr": null,
+    "head": "6fb633a849b2dcb557916c73b85ba31a386d7291",
+    "merged": null,
+    "runs": [
+      {
+        "id": 43874777244,
+        "path": ".github/workflows/ci.yml",
+        "attempt": 1,
+        "result": "failure",
+        "jobs": [
+          {
+            "id": 133324842576,
+            "attempt": 1,
+            "name": "Focused checks and local package (macos-15-intel)",
+            "start": "2026-11-16T13:20:14Z",
+            "end": "2026-11-16T13:24:25Z",
+            "result": "failure",
+            "check": "failure",
+            "steps": []
+          },
+          {
+            "id": 133324842992,
+            "attempt": 1,
+            "name": "Focused checks and local package (macos-15)",
+            "start": "2026-11-16T13:20:13Z",
+            "end": "2026-11-16T13:22:10Z",
+            "result": "failure",
+            "check": "failure",
+            "steps": []
+          },
+          {
+            "id": 133324843103,
+            "attempt": 1,
+            "name": "Focused checks and local package (ubuntu-24.04)",
+            "start": "2026-11-16T13:20:12Z",
+            "end": "2026-11-16T13:22:04Z",
+            "result": "failure",
+            "check": "failure",
+            "steps": []
+          }
+        ],
+        "head": "6fb633a849b2dcb557916c73b85ba31a386d7291",
+        "branch": "main",
+        "event": "push"
+      }
+    ],
+    "workflows": "71dc9119be5c04a3dbedf8e1ca8f407673fa0bba",
+    "branch": "main"
+  },
+  {
+    "sha": "0e16967ddf69a7841e6c1c10d3174b842b5a6043",
+    "pr": null,
+    "head": "0e16967ddf69a7841e6c1c10d3174b842b5a6043",
+    "merged": null,
+    "runs": [],
+    "workflows": "71dc9119be5c04a3dbedf8e1ca8f407673fa0bba",
+    "branch": "main"
+  },
+  {
+    "sha": "1f6469da64db5496cbcf73a1d9a4d5defb9b4662",
+    "pr": null,
+    "head": "1f6469da64db5496cbcf73a1d9a4d5defb9b4662",
+    "merged": null,
+    "runs": [],
+    "workflows": "71dc9119be5c04a3dbedf8e1ca8f407673fa0bba",
+    "branch": "main"
+  },
+  {
+    "sha": "98f384a6cab4dbe32d2d137d35b53530727faf72",
+    "pr": null,
+    "head": "98f384a6cab4dbe32d2d137d35b53530727faf72",
+    "merged": null,
+    "runs": [],
+    "workflows": "71dc9119be5c04a3dbedf8e1ca8f407673fa0bba",
+    "branch": "main"
+  },
+  {
+    "sha": "92156ca3363c724f41249b89021d811bf003b186",
+    "pr": null,
+    "head": "92156ca3363c724f41249b89021d811bf003b186",
+    "merged": null,
+    "runs": [],
+    "workflows": "71dc9119be5c04a3dbedf8e1ca8f407673fa0bba",
+    "branch": "main"
+  },
+  {
+    "sha": "b8eb7fd08abe51fb9dab21ad8fafa6c17c463687",
+    "pr": null,
+    "head": "b8eb7fd08abe51fb9dab21ad8fafa6c17c463687",
+    "merged": null,
+    "runs": [],
+    "workflows": "71dc9119be5c04a3dbedf8e1ca8f407673fa0bba",
+    "branch": "main"
+  }
+]

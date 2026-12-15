@@ -40,6 +40,13 @@ The combined runner accepts `--output /absolute/path/receipt.json` for checkout,
 
 For restricted local work, run only admitted primitives or explicitly selected tests (for example `node --test --test-reporter=tap test/verify-source.test.mjs`). Label the evidence a **subset** with exact commands and paths. Neither a subset nor the toolchain preflight satisfies the CI gate. The historical PR56-only exception is not authorization for new remote CI or a local full-suite run.
 
+## Verification tools
+
+- `npm run lint` enforces the [native command boundary](native-boundary.md).
+- After source verification, Ubuntu runs `node scripts/bundle-budget.mjs` against the [existing frontend build](bundle-budget.md).
+- Review [required CI history](ci-window.md) and [intermittent test results](flaky-tests.md) without triggering a run.
+- [Time a complete local verification](time-verify.md) only with explicit approval.
+
 ## CI jobs and exact-candidate merge gate
 
 Routine CI runs on Ubuntu 24.04 x86_64 only. It no longer tests macOS or builds a DMG. The [manual native-host build instructions](distribution.md#build-explicitly-on-a-native-host) are unchanged. No package is launched, uploaded or released.
