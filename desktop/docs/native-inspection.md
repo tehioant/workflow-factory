@@ -79,12 +79,16 @@ window title is `Workflow Factory Desktop — Synthetic inspection`. To direct
 keyboard input to that window (not the operator's desktop):
 
 ```sh
-WINDOW_ID=$(wf_inspect /usr/bin/xdotool search --onlyvisible --name \
-  '^Workflow Factory Desktop — Synthetic inspection$')
-wf_inspect /usr/bin/xdotool windowfocus "$WINDOW_ID" key Tab
+if WINDOW_ID=$(wf_inspect /usr/bin/xdotool search --onlyvisible --name \
+  '^Workflow Factory Desktop — Synthetic inspection$') &&
+  case "$WINDOW_ID" in (''|0*|*[!0-9]*) false ;; (*) true ;; esac; then
+  wf_inspect /usr/bin/xdotool windowfocus "$WINDOW_ID" key Tab
+else
+  printf '%s\n' 'Stop: expected exactly one visible inspection window.' >&2
+fi
 ```
 
-Only proceed when the search yields one window. Use `Tab` / `shift+Tab` and
+Stop if the search or focus failed. Use `Tab` / `shift+Tab` and
 `Return` on the focused control, or use `wf_inspect /usr/bin/xdotool mousemove X Y
 click 1` with coordinates from a fresh screenshot. In **Workflows**, open
 **SYNTHETIC — Native inspection** (2 AI blocks, revision 1); select **Collect
