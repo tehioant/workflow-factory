@@ -5,12 +5,12 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
 import shutil
 import subprocess
 import sys
 import tarfile
 from tempfile import TemporaryDirectory
-import re
 
 # CLI use must not leave bytecode in the checkout (including when publication is refused).
 sys.dont_write_bytecode = True
@@ -50,10 +50,15 @@ def build_deb(root, out, release):
 
     tauri = desktop / "node_modules/.bin/tauri"
     command = [str(tauri), "build", "--ci", "--bundles", "deb", "--target", TARGET, "--", "--locked"]
-    environment = {name: os.environ[name] for name in ("PATH", "HOME", "TMPDIR", "LANG", "LC_ALL", "CARGO_HOME", "RUSTUP_HOME") if name in os.environ}
+    allowed = ("PATH", "HOME", "TMPDIR", "LANG", "LC_ALL", "CARGO_HOME", "RUSTUP_HOME")
+    environment = {name: os.environ[name] for name in allowed if name in os.environ}
     environment["RUSTUP_AUTO_INSTALL"] = "0"
-    tools = {name: subprocess.check_output([name, "--version"], cwd=desktop, env=environment, encoding="utf-8").splitlines()[0]
-             for name in ("node", "npm", "rustc", "cargo", "dpkg-deb")}
+
+    def tool_version(tool):
+        output = subprocess.check_output([tool, "--version"], cwd=desktop, env=environment, encoding="utf-8")
+        return output.partition("\n")[0].strip()
+
+    tools = {name: tool_version(name) for name in ("node", "npm", "rustc", "cargo", "dpkg-deb")}
     node_version = (root / ".node-version").read_text(encoding="utf-8").strip()
     npm_version = json.loads((root / "package.json").read_text(encoding="utf-8"))["packageManager"]
     if tools["node"] != f"v{node_version}" or f"npm@{tools['npm']}" != npm_version:
@@ -63,11 +68,11 @@ def build_deb(root, out, release):
     if len(pins) != 1:
         raise ValueError("Expected one pinned Rust toolchain channel")
     rust_version = pins[0]
-    if any(tools[name].split()[1] != rust_version for name in ("rustc", "cargo")):
+    if any(tools[name].split()[:2] != [name, rust_version] for name in ("rustc", "cargo")):
         raise ValueError("Use the project's pinned Rust and Cargo versions")
-    tools["tauri"] = subprocess.check_output([str(tauri), "--version"], cwd=desktop, env=environment, encoding="utf-8").strip()
+    tools["tauri"] = tool_version(str(tauri))
     expected_tauri = json.loads((desktop / "package.json").read_text(encoding="utf-8"))["devDependencies"]["@tauri-apps/cli"]
-    if tools["tauri"].split()[-1] != expected_tauri:
+    if tools["tauri"].split()[-1:] != [expected_tauri]:
         raise ValueError("Use the project's pinned, locally installed Tauri CLI")
 
     with TemporaryDirectory(prefix=".release-build-", dir=out.parent) as temp:
