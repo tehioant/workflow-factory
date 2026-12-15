@@ -15,6 +15,8 @@ Provision the [host prerequisites](desktop/docs/checks.md#toolchain-and-installs
 
 ## Editing and retained views
 
+For separately approved offline UI inspection, use the [private Linux display guide](desktop/docs/native-inspection.md). It opens a disposable synthetic workflow rather than your saved data.
+
 - Select **New workflow** or a saved workflow in the searchable list. Name it in workflow properties; add an **AI block** from the palette and edit its name, prompt, configuration and coordinates in the inspector. Drag/keyboard movement and explicit connection controls remain available. Only sequential AI chains are supported.
 - Declare reusable text inputs in workflow properties. Prompt-reference controls insert `{{input.name}}` or a connected predecessor's `{{output.blockId.finalResponse}}`; substituted values stay literal.
 - **Configurations** manages nonsecret model/reasoning settings. Model syntax validation is not live availability or subscription entitlement.

@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "isolation": "perRun",
+  "id": "1ca8bc2e-e69b-4b13-87ae-5ad44b5874ee",
+  "name": "SYNTHETIC — Native inspection",
+  "blocks": [
+    {
+      "id": "collect",
+      "name": "Collect example",
+      "prompt": "Synthetic example only. Collect the words from {{input.sample}}.",
+      "position": { "x": 80, "y": 100 },
+      "configurationId": null
+    },
+    {
+      "id": "summarize",
+      "name": "Summarize example",
+      "prompt": "Synthetic example only. Summarize {{output.collect.finalResponse}}.",
+      "position": { "x": 380, "y": 100 },
+      "configurationId": null
+    }
+  ],
+  "connections": [{ "source": "collect", "target": "summarize" }],
+  "inputs": [{ "name": "sample", "required": true, "default": "paper, pencil" }]
+}
