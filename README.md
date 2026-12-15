@@ -31,6 +31,8 @@ Agent execution requires an independently acquired **app-owned** managed session
 
 ## Saved data is preserved
 
+Before using real data or sharing Run evidence, review [personal data handling](docs/personal-data.md), including provider transfers, backups and deletion limits.
+
 Desktop identity and locations are unchanged:
 
 - Linux: `${XDG_DATA_HOME:-$HOME/.local/share}/com.workflowfactory.desktop`
