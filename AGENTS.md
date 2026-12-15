@@ -11,6 +11,8 @@ This file is the entry point for coding agents. Read the relevant linked guide b
 
 ## Project Structure
 
+Read the [desktop guide](desktop/AGENTS.md) for UI, engine or native host work and the [runtime guide](runtime/AGENTS.md) for worker, artifact or network changes. For changes across the worker boundary, use both.
+
 - `desktop/src/`: the Svelte Canvas and desktop views. Use the existing native transport; there is no local web API or background worker service.
 - `desktop/src-tauri/`: native commands, capabilities, and host integrations. Keep workflow rules, SQLite persistence, and Run lifecycle in `desktop/engine/`.
 - `runtime/`: the bundled worker. Runtime setup and execution are explicit; editing and retained Run inspection do not require runtime setup or authentication.
