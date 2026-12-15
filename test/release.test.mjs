@@ -70,7 +70,14 @@ test('release planning is deterministic over explicit first-parent commits', (t)
     '--version',
     '0.1.9',
   ];
+  const multiline = commit(
+    '-m',
+    'fix: migrate inputs',
+    '-m',
+    'BREAKING-CHANGE:\nReplace legacy inputs',
+  );
   const before = git('show-ref');
+  assert.equal(JSON.parse(ok(cwd, 'python3', cli(head, multiline))).nextVersion, '1.0.0');
   const text = ok(cwd, 'python3', cli(base, head));
   assert.equal(ok(cwd, 'python3', cli(base, head)), text);
   const plan = JSON.parse(text);
@@ -280,15 +287,19 @@ host.freedesktop_os_release.return_value = {"ID": "ubuntu", "VERSION_ID": "24.04
 host.release.return_value = "fixture-kernel"
 with (patch.multiple(candidate, subprocess=runner, platform=host),
       patch.object(candidate, "inspect_deb", autospec=True, side_effect=inventory) as inspect):
+    other = root.parent / "clean-copy"
+    git("clone", "--quiet", "--local", "--no-hardlinks", str(root), str(other))
     pinned_config = config.read_bytes()
     config.write_bytes(pinned_config + b"\n")
-    try:
-        candidate.build_deb(root, out, plan)
-    except ValueError as error:
-        assert "exact reviewed candidate in a clean checkout" in str(error)
-        print(f"Seeded dirty source refused: {error}")
-    else:
-        raise AssertionError("Dirty source must not start a build")
+    for overrides in ({}, {"GIT_DIR": str(other / ".git"), "GIT_WORK_TREE": str(other),
+                           "GIT_INDEX_FILE": str(other / ".git/index")}):
+        with patch.dict(os.environ, overrides):
+            try:
+                candidate.build_deb(root, out, plan)
+            except ValueError as error:
+                assert "exact reviewed candidate in a clean checkout" in str(error)
+            else:
+                raise AssertionError("Dirty source must not start a build")
     assert not out.exists()
     runner.check_output.assert_not_called()
     runner.run.assert_not_called()

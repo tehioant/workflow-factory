@@ -3,6 +3,7 @@
 import argparse
 import html
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -12,13 +13,15 @@ import sys
 OID = re.compile(r"[0-9a-f]{40}")
 VERSION = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
 CONVENTIONAL = re.compile(r"^([a-z]+)(?:\([^()]+\))?(!)?: \S")
-BREAKING = re.compile(r"^(?:BREAKING CHANGE|BREAKING-CHANGE): \S")
+BREAKING = re.compile(r"^(?:BREAKING CHANGE|BREAKING-CHANGE):")
 LEVELS = ("patch", "minor", "major")
 
 
 def git(cwd, *args):
     return subprocess.check_output(
-        ["git", "--no-replace-objects", "-C", str(cwd), *args], encoding="utf-8"
+        ["git", "--no-replace-objects", "-C", str(cwd), *args], encoding="utf-8",
+        # Select the checkout by cwd alone, never by inherited repository or index settings.
+        env={"PATH": os.environ["PATH"], "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull},
     )
 
 
