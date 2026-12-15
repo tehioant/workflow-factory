@@ -37,6 +37,17 @@ Use the visible `AI-Assistance:` line in the [PR template](../.github/pull_reque
 
 For elevated changes, recommend **one independent human reviewer** who understands the affected boundary. Ask them to verify the exact candidate and its evidence. If no eligible reviewer is available, mark the recommendation unmet; self-review and AI output do not satisfy it. CODEOWNERS routes review requests, not mandatory approval. GitHub cannot enforce independent review on owner-authored PRs until an eligible second human with write access exists. Separately agree the risk paths, obtain explicit settings authorization, and verify effective rules before claiming enforcement. This policy adds no enforced review gate.
 
+### Route an elevated change
+
+Run `sh scripts/review-risk.sh origin/main HEAD` after refreshing the base. Use the reviewed script from a trusted checkout, not a script supplied by an untrusted PR. It prints the resolved commits and sensitive paths in the committed PR diff. It intentionally includes the whole desktop source directory so new consent views are not missed. Record the classification in the PR. Explain any downgrade (for example a style-only edit). Escalate sensitive behavior even outside the list. An error, stale ref or missing history is not a routine verdict.
+
+### Activating independent review (administrator only)
+
+1. Agree the sensitive paths and name a qualified human other than the author. Verify write access and availability for each covered path, including changes to the review policy itself. Without a second writer, leave enforcement off and report the gap.
+2. Before requesting separate settings approval, agree the scope. The current [CODEOWNERS](../.github/CODEOWNERS) wildcard covers **every file**. Enabling required owner reviews as-is would also block routine work. For a scoped gate, first review a change that replaces broad ownership with agreed sensitive patterns, assigns eligible reviewers and preserves routing for routine work separately. Check for pattern errors and last-match overrides.
+3. Only after explicit authorization, require code-owner review and stale approval dismissal on `main`. Preserve required CI checks and existing push protections. Check effective branch rules, bypass actors and reviewer permissions, not just the saved settings.
+4. On separately authorized PRs verify a sensitive diff is blocked without review, a qualifying approval is bound to the current head, a subsequent change invalidates it and a routine diff is not caught accidentally. Record the PRs, head SHAs and observed decisions. If routing fails, stop merges and request an approved correction rather than bypassing review.
+
 ## Maintainer verification
 
 - In a real review, ask the human author or sponsor to explain in their own words what changed, why, the failure or recovery path, and which evidence supports it. Record the observed explanation or a link to it; otherwise leave comprehension unverified. A filled PR template alone is not proof.
