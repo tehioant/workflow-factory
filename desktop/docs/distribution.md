@@ -1,5 +1,7 @@
 # Local desktop distribution contract (#38 / D15)
 
+For read-only version planning, the optional Debian inventory and signature verification, see [local release preparation](release-preparation.md). Building and signing require separate approval.
+
 ## Targets and current evidence
 
 The approved **targets**, not verified compatibility claims, are Ubuntu **24.04
