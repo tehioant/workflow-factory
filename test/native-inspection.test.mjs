@@ -126,7 +126,7 @@ test('native inspection plan gives the real bundled window only its private OS d
   );
   assert.match(
     host,
-    /std::env::args_os\(\)\s*\.nth\(1\)\s*\.is_some_and\(\|arg\| arg == "--wf-native-inspection-v1"\)/u,
+    /std::env::args_os\(\)\s*\.nth\(1\)\s*\.is_some_and\(\|arg\| arg == std::hint::black_box\("--wf-native-inspection-v1"\)\)/u,
   );
   assert.match(
     host,
@@ -166,6 +166,15 @@ test('native inspection refuses implicit launch and unreviewed bytes before spaw
             else:
                 raise AssertionError('unsafe launch admitted')
             assert sorted(p.name for p in scratch.iterdir()) == ['reviewed-build']
+        split = scratch / 'split-marker'
+        split.write_bytes(b'\x7fELF\0--wf-native-ins\0e-inspection-v1')
+        try:
+            m.main(['--launch', '--scratch', str(scratch), '--binary', str(split), '--sha256', sha256(split.read_bytes()).hexdigest()])
+        except SystemExit as error:
+            assert error.code == 2
+        else:
+            raise AssertionError('fragmented marker admitted')
+        split.unlink()
         boundary.assert_not_called()
         boundary.return_value.returncode = 17
         assert m.main(['--launch', *options, good]) == 17
