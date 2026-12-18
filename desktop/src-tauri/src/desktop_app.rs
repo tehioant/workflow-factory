@@ -20,9 +20,11 @@ fn initialize_storage(directory: &Path, inspecting: bool) -> Result<(), Error> {
 }
 
 pub(super) fn run() {
+    // The launcher checks the complete flag in the binary. Keep LLVM from
+    // folding the comparison into separate immediate constants.
     let inspecting = std::env::args_os()
         .nth(1)
-        .is_some_and(|arg| arg == "--wf-native-inspection-v1");
+        .is_some_and(|arg| arg == std::hint::black_box("--wf-native-inspection-v1"));
     let builder = tauri::Builder::default()
         .setup(move |app| {
             app.manage(Arc::new(ActiveRuns::default()));
