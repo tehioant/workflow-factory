@@ -1,0 +1,41 @@
+name: Request a scoped assignment
+on:
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: Open issue number
+        required: true
+        type: string
+      updated:
+        description: Reviewed issue updated_at (UTC)
+        required: true
+        type: string
+      minutes:
+        description: Authorized worker minutes (1-10)
+        required: true
+        type: string
+permissions:
+  contents: read
+  issues: read
+concurrency: assignment-${{ inputs.issue }}
+jobs:
+  claim:
+    if: github.repository == 'tehioant/workflow-factory' && github.ref == 'refs/heads/main' && github.actor_id == '47829208' && github.run_attempt == '1' && vars.ENABLE_ASSIGNMENTS == 'true'
+    environment: scoped-assignments
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .node-version
+      - run: node scripts/assignment.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WORKER_TOKEN: ${{ secrets.WORKER_TOKEN }}
+          WORKER_ORIGIN: ${{ secrets.WORKER_ORIGIN }}
+          ISSUE: ${{ inputs.issue }}
+          UPDATED: ${{ inputs.updated }}
+          MINUTES: ${{ inputs.minutes }}
