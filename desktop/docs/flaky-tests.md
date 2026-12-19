@@ -29,7 +29,10 @@ not raw logs. The last command merges observations in memory and works offline.
 Keep non-overlapping snapshots **per workspace** (`root` or `frontend`). Reuse
 saved snapshots instead of re-downloading or rerunning a job. Do not mix in
 coverage or packaging results. Keep archives private. Before investigating,
-confirm the jobs used standard verification settings without overrides.
+confirm the jobs used standard verification settings without overrides. The
+collector requires an exact match for the logged verify command, shell and
+environment (including the older macOS conditional on Ubuntu). Unlogged
+runner state cannot be verified from these logs.
 
 The importer reads the checkout printed by Actions (including PR merge refs),
 resolves its tree through GitHub and parses literal registrations from local

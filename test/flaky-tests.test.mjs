@@ -125,7 +125,14 @@ Version: 20261129.29.1
 [command]/usr/bin/git log -1 --format=%H
 ${failed.checkout}
 Found in cache @ /opt/hostedtoolcache/node/24.22.3/x64
+##[group]Run npm run --no-if-present verify
 npm run --no-if-present verify
+shell: /usr/bin/bash -e {0}
+env:
+  CARGO_PROFILE_DEV_DEBUG: 0
+  CARGO_PROFILE_TEST_DEBUG: 0
+  CARGO_INCREMENTAL: 0
+##[endgroup]
 Source toolchain: Node 24.22.3; npm 11.19.1
 Combined inventory: rootChecks 1 + frontend 1 + Rust 1 = 3/200
 TAP version 13
@@ -179,16 +186,21 @@ test('Actions import binds complete TAP to the tested checkout, not the PR head'
     `${workspace} :: example`,
   ]);
   assert.deepEqual(front.cases, [{ id: 'frontend :: example', outcome: 'pass' }]);
-  assert.throws(
-    () =>
-      observation(
-        job,
-        combined.replace('npm run', '  NODE_OPTIONS: --test-only\nnpm run'),
-        'root',
-        inventory,
-      ),
-    /override/,
-  );
+  for (const setting of [
+    'TZ: UTC',
+    'UV_THREADPOOL_SIZE: 8',
+    'NODE_OPTIONS: --test-only',
+    'OTHER: redacted',
+  ]) {
+    const changed = combined.replace('env:', `env:\n  ${setting}`);
+    assert.throws(() => observation(job, changed, 'root', inventory), /override/);
+  }
+  for (const changed of [
+    sample.replace('CARGO_INCREMENTAL: 0', 'CARGO_INCREMENTAL: 1'),
+    sample.replace('\nnpm run', '\nexport TZ=UTC\nnpm run'),
+  ]) {
+    assert.throws(() => observation(job, changed, 'root', inventory), /override/);
+  }
   assert.throws(() => observation(job, sample, 'frontend', inventory), /TAP/);
   assert.throws(
     () => observation(job, sample.replace('fail 1', 'fail 0'), 'root', inventory),

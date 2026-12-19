@@ -39,16 +39,42 @@ function tapCases(block, ids, count) {
   return cases;
 }
 
+function verificationStep(text) {
+  const start = one(text, /^npm run --no-if-present verify$/gm, 'verify command').index;
+  const group = text.lastIndexOf('\n##[group]Run ', start);
+  const end = text.indexOf('\n##[endgroup]\n', start);
+  // Accept only reviewed step headers. The older macOS branch was inert on Ubuntu.
+  // Never include unexpected environment values in errors or saved observations.
+  const command = 'npm run --no-if-present verify';
+  const legacy = `# Match Tauri's packaging target so Cargo can reuse macOS native dependencies.
+if [ "$RUNNER_OS" = macOS ]; then
+  MACOSX_DEPLOYMENT_TARGET=$(node -e 'process.stdout.write(require("./desktop/src-tauri/tauri.conf.json").bundle.macOS.minimumSystemVersion)')
+  export MACOSX_DEPLOYMENT_TARGET
+fi
+${command}`;
+  const header = text.slice(group + 1, end);
+  const standard = [command, legacy].some(
+    (script) =>
+      header ===
+      `##[group]Run ${script.split('\n')[0]}
+${script}
+shell: /usr/bin/bash -e {0}
+env:
+  CARGO_PROFILE_DEV_DEBUG: 0
+  CARGO_PROFILE_TEST_DEBUG: 0
+  CARGO_INCREMENTAL: 0`,
+  );
+  assert(group >= 0 && end > start && standard, 'Unsupported verify override or incomplete header');
+  return {
+    setup: text.slice(0, group + 1),
+    verify: text.slice(end).split(/^##\[group\]Run /m, 1)[0],
+  };
+}
+
 export function observation(job, log, workspace, inventory) {
   const normalized = log.replaceAll('\r\n', '\n');
   const text = normalized.replace(/^\d{4}-\d\d-\d\dT[\d:.]+Z /gm, '').replace(/\x1b\[[\d;]*m/g, '');
-  assert(
-    !/^\s*(?:NODE_OPTIONS|npm_config_node_options)[:=]/im.test(text),
-    'Unsupported Node override',
-  );
-  const start = one(text, /^npm run --no-if-present verify$/gm, 'verify command').index;
-  const setup = text.slice(0, start);
-  const verify = text.slice(start).split(/^##\[group\]Run /m, 1)[0];
+  const { setup, verify } = verificationStep(text);
   const [, checkout] = one(
     setup,
     /^\[command\]\/usr\/bin\/git log -1 --format=%H\n([a-f0-9]{40})$/gm,
