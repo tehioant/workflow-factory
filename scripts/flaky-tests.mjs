@@ -32,6 +32,7 @@ export function compare(records) {
   if (!Array.isArray(records)) throw new Error('Invalid input: expected an array');
   let excluded = 0;
   const seen = new Set();
+  const digests = new Map();
   const groups = new Map();
   for (const record of records) {
     if (['cancelled', 'timed_out', 'infrastructure', 'skipped'].includes(record.conclusion)) {
@@ -46,6 +47,7 @@ export function compare(records) {
     claim(seen, `attempt ${attempt}`);
     claim(seen, `job ${job}`);
     claim(seen, `log ${record.logSha256}`);
+    digests.set(attempt, record.logSha256);
     const ids = new Set();
     for (const { id, outcome } of record.cases) {
       requireField(id, /^\S+ :: \S.*$/, 'case ID');
@@ -58,7 +60,9 @@ export function compare(records) {
     }
   }
   let history = 'insufficient';
-  for (const group of groups.values()) {
+  const results = [...groups.values()];
+  const triage = [];
+  for (const [index, group] of results.entries()) {
     if (group.observations.length < 2) {
       group.status = 'insufficient';
       continue;
@@ -66,15 +70,28 @@ export function compare(records) {
     history = 'comparable';
     const outcomes = new Set(group.observations.map((item) => item.outcome));
     group.status = outcomes.size > 1 ? 'suspected' : 'consistent';
+    if (group.status === 'suspected') {
+      triage.push({
+        group: index,
+        owner: null,
+        issue: null,
+        state: group.status,
+        logs: group.observations.map((item) => digests.get(item.attempt)),
+      });
+    }
   }
-  return { history, excluded, groups: [...groups.values()] };
+  return { history, excluded, groups: results, triage };
 }
 
 if (import.meta.main) {
   try {
-    if (process.argv.length !== 3)
-      throw new Error('Usage: node scripts/flaky-tests.mjs history.json');
-    const records = JSON.parse(readFileSync(process.argv[2], 'utf8'));
+    if (process.argv.length < 3)
+      throw new Error('Usage: node scripts/flaky-tests.mjs history.json [more.json ...]');
+    const records = process.argv.slice(2).flatMap((file) => {
+      const archive = JSON.parse(readFileSync(file, 'utf8'));
+      if (!Array.isArray(archive)) throw new Error('Invalid archive: expected an array');
+      return archive;
+    });
     console.log(JSON.stringify(compare(records), null, 2));
   } catch (error) {
     console.error(error.message);

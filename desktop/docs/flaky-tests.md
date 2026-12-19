@@ -10,7 +10,42 @@ This is an offline report, not a gate. Exit 0 means the input was processed,
 not that tests passed. Keep the original verdicts and logs. No tests run, no
 URLs are fetched, and no issue or suite configuration is changed.
 
-## Prepare one workspace at a time
+## Collect existing Actions jobs
+
+From the repository root with frozen root dependencies, local Git history and
+`gh` authenticated for Actions and contents read access, supply **job IDs**
+from existing Ubuntu CI runs. Use a fresh private destination outside the repo.
+For example, while these logs remain available:
+
+```sh
+archive=$(mktemp -d)
+node scripts/collect-flakes.mjs frontend "$archive/first.json" 150369215900 150796941822
+node scripts/collect-flakes.mjs frontend "$archive/next.json" 155520091375
+node scripts/flaky-tests.mjs "$archive/first.json" "$archive/next.json"
+```
+
+The first two commands only GET metadata and logs; they write new snapshots,
+not raw logs. The last command merges observations in memory and works offline.
+Keep non-overlapping snapshots **per workspace** (`root` or `frontend`). Reuse
+saved snapshots instead of re-downloading or rerunning a job. Do not mix in
+coverage or packaging results. Keep archives private. Before investigating,
+confirm the jobs used standard verification settings without overrides.
+
+The importer reads the checkout printed by Actions (including PR merge refs),
+resolves its tree through GitHub and parses literal registrations from local
+Git objects without running historical code. It requires the standard Ubuntu
+x64 job, image, Node/npm versions and matching, complete TAP for that workspace.
+Cancelled, skipped and timed-out jobs are excluded. Earlier jobs carried into
+partial reruns, missing trees, expired logs and ambiguous titles are not usable:
+record the gap separately and select only attributable jobs. GitHub may expose
+the same log under two IDs. For example, job 150377942848 carried 150369215900
+forward and is **not** a new observation. The example's two Canvas failures
+on 150796941822 have no matching pass at the same checkout: insufficient history.
+
+Rust remains manual: successful CI output omits harness-to-case bindings and
+cannot prove the effective compiler. Never infer them from current pins.
+
+## Prepare one workspace manually
 
 Use existing **Focused checks and local package** job logs and matching Actions
 attempt metadata from this repository. Save one object per attempt with all
@@ -73,7 +108,12 @@ failures; deterministic Canvas failures alone are not evidence of flakiness.
 
 ## Triage without weakening checks
 
-Copy one suspected group into the investigation record below. Review both job
+For each `triage` entry, copy `groups[entry.group]` (zero-based) and the
+corresponding log hashes in observation order into a private record below.
+Keep the archive and report together; group numbers are local to that report.
+The maintainer reviewing the failure owns initial triage until assigned. Fill
+in the owner and authorized issue after checking the evidence; null means
+unassigned, not resolved. Use the full case and input identity for follow-up. Review both job
 links, the failing assertion, setup, ordering and dependencies. Rule out input
 drift and infrastructure first. For a confirmed case, assign an owner and link
 an authorized issue. Isolate it **in the investigation** by its exact ID, keep
