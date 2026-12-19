@@ -128,8 +128,8 @@ function attribution(pr) {
   const lines = visibleLines(pr.body).filter(line => /^AI-Assistance\s*:/i.test(line));
   if (lines.length === 1 && !pr.labels.pageInfo.hasNextPage &&
       pr.labels.nodes.some(label => label.name.toLowerCase() === 'agent-assisted')) {
-    const kind = /^AI-Assistance:\s*(assisted|agent-authored)(?:[.\s]|$)/.exec(lines[0])?.[1];
-    if (kind && !/\b(?:none|assisted|agent-authored)\b/i.test(lines[0].split(kind).slice(1).join(kind))) return kind;
+    const [, kind, detail] = /^AI-Assistance:\s*(assisted|agent-authored)\b(.*)$/.exec(lines[0]) ?? [];
+    if (kind && !/\b(?:none|assisted|agent-authored)\b/i.test(detail)) return kind;
   }
   return disclosure(pr).kind ?? 'unknown';
 }
@@ -166,10 +166,12 @@ export async function monthlyReport(read, cutoff) {
   return { cutoff, totals, rows };
 }
 
-// Read-only local collection: let gh own the credential, never export it.
-async function localGithub(query, variables) {
+// Use the same read-only GraphQL path locally and on the GitHub-hosted runner.
+async function github(query, variables) {
   const { execFileSync } = await import('node:child_process');
-  const input = JSON.stringify({ query, variables: { owner: 'tehioant', name: 'workflow-factory', ...variables } });
+  const repo = process.argv[2] === 'local' ? 'tehioant/workflow-factory' : process.env.GITHUB_REPOSITORY;
+  const [owner, name] = repo.split('/');
+  const input = JSON.stringify({ query, variables: { owner, name, ...variables } });
   const response = execFileSync('gh', ['api', '--hostname', 'github.com', 'graphql', '--input', '-'],
     { input, stdio: ['pipe', 'pipe', 'pipe'], timeout: 30000 });
   const { data, errors } = JSON.parse(response);
@@ -177,26 +179,10 @@ async function localGithub(query, variables) {
   return data.repository;
 }
 
-async function github(query, variables) {
-  const [owner, name] = process.env.GITHUB_REPOSITORY.split('/');
-  const token = process.env.GITHUB_TOKEN;
-  if (!token) throw new Error('Missing token');
-  const response = await fetch('https://api.github.com/graphql', {
-    method: 'POST', redirect: 'error', signal: AbortSignal.timeout(30000),
-    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ query, variables: { owner, name, ...variables } }),
-  });
-  if (!response.ok) throw new Error('GitHub unavailable');
-  const { data, errors } = await response.json();
-  if (errors?.length || !data.repository) throw new Error('Incomplete response');
-  return data.repository;
-}
-
 if (import.meta.main) {
   try {
     if (['monthly', 'local'].includes(process.argv[2])) {
-      const read = process.argv[2] === 'local' ? localGithub : github;
-      const report = await monthlyReport(read, new Date().toISOString());
+      const report = await monthlyReport(github, new Date().toISOString());
       const { writeFileSync } = await import('node:fs');
       writeFileSync('pr-outcomes.json', JSON.stringify(report, null, 2) + '\n', { flag: 'wx', mode: 0o600 });
     } else {
