@@ -136,6 +136,16 @@ if shutil.which("dpkg-deb"):
     package = {"name": artifact.name, "sha256": hashlib.sha256(artifact.read_bytes()).hexdigest()}
     document, extracted = release.inspect_deb(artifact, package)
     assert {field: extracted[field] for field in control} == control
+    import json
+    command = [sys.executable, "-B", str(Path(sys.argv[1]) / "release_candidate.py"),
+               "inventory", str(artifact), "--sha256", package["sha256"]]
+    snapshot = subprocess.run(command, capture_output=True, text=True)
+    assert snapshot.returncode == 0, snapshot.stderr
+    fresh = json.loads(snapshot.stdout)
+    for key in ("files", "packages", "relationships"):
+        assert fresh[key] == document[key]
+    wrong = subprocess.run(command[:-1] + ["0" * 64], capture_output=True, text=True)
+    assert wrong.returncode != 0 and not wrong.stdout and "checksum" in wrong.stderr
     print(f"Native dpkg-deb reader: {extracted['Package']} {extracted['Version']} "
           f"{extracted['Architecture']}; archive sha256={package['sha256']}")
 else:
@@ -147,6 +157,9 @@ else:
             archive.add(root / "usr", arcname="./usr")
         stream.seek(0)
         document = release.spdx_document(package, control, stream)
+    from copy import deepcopy
+    from unittest.mock import Mock
+    release.inspect_deb = Mock(return_value=(deepcopy(document), control))
     print("dpkg-deb unavailable: payload-tar and signature checks only")
 assert document["spdxVersion"] == "SPDX-2.3"
 assert document["packages"][0]["checksums"] == [{"algorithm": "SHA256", "checksumValue": package["sha256"]}]
@@ -171,18 +184,28 @@ def sign(path):
     subprocess.run(["ssh-keygen", "-Y", "sign", "-f", str(key), "-n", release.NAMESPACE, str(path)], check=True, env=key_env)
 
 sign(statement)
-bad = Path("wrong-package-inventory")
-bad.mkdir()
-shutil.copyfile(artifact, bad / artifact.name)
-shutil.copyfile(bundle / "build.log", bad / "build.log")
+def signed_copy(directory):
+    copy = Path(directory)
+    copy.mkdir()
+    shutil.copyfile(artifact, copy / artifact.name)
+    shutil.copyfile(bundle / "build.log", copy / "build.log")
+    release.write_evidence(copy, package, document, dict(source=source, nextVersion="1.2.3"), {"profile": "fixture"})
+    sign(copy / "provenance.json")
+    return copy
+
 document["packages"][0]["versionInfo"] = "4.5.6"
-release.write_evidence(bad, package, document, dict(source=source, nextVersion="1.2.3"), {"profile": "fixture"})
-sign(bad / "provenance.json")
+bad = signed_copy("wrong-package-inventory")
+document["packages"][0]["versionInfo"] = control["Version"]
+document["packages"][0]["filesAnalyzed"] = 1
+numeric = signed_copy("numeric-files-analyzed")
+document["packages"][0]["filesAnalyzed"] = True
+document["files"][0]["checksums"][1]["checksumValue"] = "0" * 64
+incorrect = signed_copy("wrong-file-inventory")
 key.unlink()
 key.with_suffix(".pub").unlink()
 
-def verify(expected_source=source, profile="fixture"):
-    return release.verify_bundle(bundle, trust, expected_source, "1.2.3", package["sha256"], profile=profile)
+def verify(expected_source=source, profile="fixture", **kwargs):
+    return release.verify_bundle(bundle, trust, expected_source, "1.2.3", package["sha256"], profile=profile, **kwargs)
 
 def refuses(message, action):
     try:
@@ -195,6 +218,12 @@ def refuses(message, action):
 assert verify()["subject"][0]["digest"]["sha256"] == package["sha256"]
 refuses("SBOM does not describe the reviewed package", lambda: release.verify_bundle(
     bad, trust, source, "1.2.3", package["sha256"], profile="fixture"))
+for invalid in (incorrect, numeric):
+    refuses("inventory mismatch", lambda: release.verify_bundle(
+        invalid, trust, source, "1.2.3", package["sha256"], profile="fixture"))
+expected_plan = dict(source=source, nextVersion="1.2.3")
+assert verify(expected_plan=expected_plan)["predicate"]["source"] == source
+refuses("reviewed history", lambda: verify(expected_plan=dict(expected_plan, changelog="different")))
 refuses("reviewed source", lambda: verify(expected_source=dict(source, tree="c" * 40)))
 refuses("reviewed source", lambda: verify(profile=release.PROFILE))
 for path, message in [(artifact, "package checksum"), (bundle / "sbom.spdx.json", "sbom.spdx.json checksum"), (bundle / "plan.json", "plan.json checksum"), (bundle / "build.log", "build.log checksum"), (statement, "ssh-keygen")]:
@@ -205,6 +234,7 @@ for path, message in [(artifact, "package checksum"), (bundle / "sbom.spdx.json"
 `,
     scripts,
   ]);
+  assert.doesNotMatch(receipt, /Good .* signature/);
   t.diagnostic(receipt.trim());
 });
 
@@ -327,9 +357,48 @@ print("Seeded clean source admitted; unsigned fixture; subprocess argv=" + json.
   for (const line of receipt.trim().split('\n')) t.diagnostic(line);
 });
 
-test('publication stays denied without a configured human-approved route', (t) => {
+test('history review requires a successful target build and cannot authorize publication', (t) => {
   const cwd = fixture(t);
   const script = join(scripts, 'release_candidate.py');
+  const handoff = ok(cwd, 'python3', [
+    '-B',
+    '-c',
+    String.raw`
+import sys
+from pathlib import Path
+from unittest.mock import patch
+sys.path.insert(0, sys.argv[1])
+import release_candidate as cli
+source = dict(commit="a" * 40, tree="b" * 40)
+release = dict(source=source, nextVersion="1.2.3", changelog="review these notes")
+sha = "c" * 64
+statement = dict(subject=[dict(name="toy.deb", digest=dict(sha256=sha))],
+                 predicate=dict(sidecarSha256={"plan.json": "d" * 64},
+                                build=dict(exitCode=0, target=cli.TARGET)))
+sys.argv = ["release_candidate.py", "verify", "--bundle", "bundle", "--allowed-signers", "trust",
+            "--commit", source["commit"], "--tree", source["tree"], "--version", "1.2.3", "--sha256", sha,
+            "--base", "e" * 40, "--previous-version", "1.2.2"]
+with (patch.object(cli, "plan", return_value=release) as plan,
+      patch.object(cli, "verify_bundle", return_value=statement) as verify):
+    cli.main()
+    plan.assert_called_once_with(cli.ROOT, "e" * 40, source["commit"], "1.2.2")
+    verify.assert_called_once_with(Path("bundle"), Path("trust"), source, "1.2.3", sha, expected_plan=release)
+    for change in (dict(exitCode=1), dict(exitCode=False), dict(target="wrong")):
+        with patch.dict(statement["predicate"]["build"], change):
+            try:
+                cli.main()
+            except ValueError as error:
+                assert "successful build" in str(error)
+            else:
+                raise AssertionError("Unexpected handoff for an invalid build")
+`,
+    scripts,
+  ]);
+  const review = JSON.parse(handoff);
+  assert.equal(review.publication, 'disabled');
+  assert.equal(review.plan.changelog, 'review these notes');
+  assert.equal(review.subject[0].digest.sha256, 'c'.repeat(64));
+  assert.equal(review.sidecarSha256['plan.json'], 'd'.repeat(64));
   const denied = run(cwd, 'python3', ['-B', script, 'publish']);
   assert.notEqual(denied.status, 0);
   assert.equal(denied.stdout, '');

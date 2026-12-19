@@ -112,13 +112,40 @@ def build_deb(root, out, release):
     return artifact
 
 
+def verify_candidate(args):
+    if not (OID.fullmatch(args.commit) and OID.fullmatch(args.tree) and VERSION.fullmatch(args.version)):
+        raise ValueError("Expected explicit reviewed commit, tree and stable release version")
+    if (args.base is None) != (args.previous_version is None):
+        raise ValueError("Supply --base and --previous-version together for a history review")
+    expected = None
+    if args.base is not None:
+        expected = plan(ROOT, args.base, args.commit, args.previous_version)
+    statement = verify_bundle(args.bundle, args.allowed_signers, dict(commit=args.commit, tree=args.tree),
+                              args.version, args.sha256, expected_plan=expected)
+    if expected is None:
+        print("Verified signature and checksum bindings; publication is disabled.")
+        return
+    predicate = statement["predicate"]
+    build = predicate["build"]
+    if type(build["exitCode"]) is not int or build["exitCode"] != 0 or build["target"] != TARGET:
+        raise ValueError("Expected a successful build for the Debian release target")
+    print(json.dumps(dict(plan=expected, subject=statement["subject"],
+                          sidecarSha256=predicate["sidecarSha256"], publication="disabled"),
+                     indent=2, sort_keys=True))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     build = commands.add_parser("build", help="build the pinned candidate and write unsigned evidence locally")
     add_plan_args(build)
     build.add_argument("--out", type=Path, required=True)
+    inventory = commands.add_parser("inventory", help="print unsigned SPDX for an existing Debian archive")
+    inventory.add_argument("package", type=Path)
+    inventory.add_argument("--sha256", required=True)
     verify = commands.add_parser("verify", help="verify exact signed local evidence with a separate trust file")
+    verify.add_argument("--base")
+    verify.add_argument("--previous-version")
     verify.add_argument("--bundle", type=Path, required=True)
     verify.add_argument("--allowed-signers", type=Path, required=True)
     for flag in ("commit", "tree", "version", "sha256"):
@@ -127,15 +154,19 @@ def main():
     args = parser.parse_args()
     if args.command == "publish":
         sys.exit(DENIED)
+    if args.command == "inventory":
+        path = args.package.absolute()
+        if path.suffix != ".deb" or digest_file(path) != args.sha256:
+            raise ValueError("Expected a Debian archive matching the reviewed checksum")
+        document, _ = inspect_deb(path, dict(name=path.name, sha256=args.sha256))
+        print(json.dumps(document, indent=2, sort_keys=True))
+        return
     if args.command == "build":
         release = plan(ROOT, args.base, args.head, args.version)
         artifact = build_deb(ROOT, args.out, release)
         print(json.dumps(dict(package=artifact, out=str(args.out), signature="pending", publication="disabled")))
     else:
-        if not (OID.fullmatch(args.commit) and OID.fullmatch(args.tree) and VERSION.fullmatch(args.version)):
-            raise ValueError("Expected explicit reviewed commit, tree and stable release version")
-        verify_bundle(args.bundle, args.allowed_signers, dict(commit=args.commit, tree=args.tree), args.version, args.sha256)
-        print("Verified signature and checksum bindings; publication is disabled.")
+        verify_candidate(args)
 
 
 if __name__ == "__main__":

@@ -141,7 +141,7 @@ def write_evidence(bundle, package, spdx, plan, builder):
     })
 
 
-def verify_bundle(bundle, signers, source, version, sha256, *, profile=PROFILE):
+def verify_bundle(bundle, signers, source, version, sha256, *, profile=PROFILE, expected_plan=None):
     bundle, signers = Path(bundle).resolve(), Path(signers).resolve(strict=True)
     if signers.is_relative_to(bundle) or not signers.is_file():
         raise ValueError("A separately acquired, trusted allowed-signers file is required")
@@ -150,7 +150,7 @@ def verify_bundle(bundle, signers, source, version, sha256, *, profile=PROFILE):
     payload = (bundle / "provenance.json").read_bytes()
     subprocess.run(["ssh-keygen", "-Y", "verify", "-f", str(signers), "-I", PRINCIPAL,
                     "-n", NAMESPACE, "-s", str(bundle / "provenance.json.sig")],
-                   input=payload, check=True)
+                   input=payload, stdout=subprocess.DEVNULL, check=True)
     statement = json.loads(payload)
     if statement["_type"] != STATEMENT or statement["predicateType"] != PREDICATE:
         raise ValueError("Unexpected provenance statement or predicate type")
@@ -181,7 +181,19 @@ def verify_bundle(bundle, signers, source, version, sha256, *, profile=PROFILE):
         "SPDX-2.3", SCOPE, name, version, [{"algorithm": "SHA256", "checksumValue": sha256}]
     ):
         raise ValueError("SBOM does not describe the reviewed package")
+    # Python treats 1 as equal to True; SPDX requires a JSON boolean.
+    if deb.get("filesAnalyzed") is not True:
+        raise ValueError("Debian inventory mismatch: filesAnalyzed")
+    measured, control = inspect_deb(bundle / name, dict(name=name, sha256=sha256))
+    # Document namespace and creation time change on each independent inventory.
+    for key in ("packages", "files", "relationships"):
+        if sbom[key] != measured[key]:
+            raise ValueError(f"Debian inventory mismatch: {key}")
+    if profile == PROFILE and control["Architecture"] != "amd64":
+        raise ValueError("Unexpected Debian architecture")
     release = parsed["plan.json"]
     if (release["source"], release["nextVersion"]) != (source, version):
         raise ValueError("Release plan does not match the reviewed source and version")
+    if expected_plan is not None and release != expected_plan:
+        raise ValueError("Signed plan does not match the reviewed history")
     return statement
