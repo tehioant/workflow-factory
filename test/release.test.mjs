@@ -184,22 +184,23 @@ def sign(path):
     subprocess.run(["ssh-keygen", "-Y", "sign", "-f", str(key), "-n", release.NAMESPACE, str(path)], check=True, env=key_env)
 
 sign(statement)
-bad = Path("wrong-package-inventory")
-bad.mkdir()
-shutil.copyfile(artifact, bad / artifact.name)
-shutil.copyfile(bundle / "build.log", bad / "build.log")
+def signed_copy(directory):
+    copy = Path(directory)
+    copy.mkdir()
+    shutil.copyfile(artifact, copy / artifact.name)
+    shutil.copyfile(bundle / "build.log", copy / "build.log")
+    release.write_evidence(copy, package, document, dict(source=source, nextVersion="1.2.3"), {"profile": "fixture"})
+    sign(copy / "provenance.json")
+    return copy
+
 document["packages"][0]["versionInfo"] = "4.5.6"
-release.write_evidence(bad, package, document, dict(source=source, nextVersion="1.2.3"), {"profile": "fixture"})
-sign(bad / "provenance.json")
-if shutil.which("dpkg-deb"):
-    incorrect = Path("wrong-file-inventory")
-    incorrect.mkdir()
-    shutil.copyfile(artifact, incorrect / artifact.name)
-    shutil.copyfile(bundle / "build.log", incorrect / "build.log")
-    document["packages"][0]["versionInfo"] = control["Version"]
-    document["files"][0]["checksums"][1]["checksumValue"] = "0" * 64
-    release.write_evidence(incorrect, package, document, dict(source=source, nextVersion="1.2.3"), {"profile": "fixture"})
-    sign(incorrect / "provenance.json")
+bad = signed_copy("wrong-package-inventory")
+document["packages"][0]["versionInfo"] = control["Version"]
+document["packages"][0]["filesAnalyzed"] = 1
+numeric = signed_copy("numeric-files-analyzed")
+document["packages"][0]["filesAnalyzed"] = True
+document["files"][0]["checksums"][1]["checksumValue"] = "0" * 64
+incorrect = signed_copy("wrong-file-inventory")
 key.unlink()
 key.with_suffix(".pub").unlink()
 
@@ -217,9 +218,9 @@ def refuses(message, action):
 assert verify()["subject"][0]["digest"]["sha256"] == package["sha256"]
 refuses("SBOM does not describe the reviewed package", lambda: release.verify_bundle(
     bad, trust, source, "1.2.3", package["sha256"], profile="fixture"))
-if shutil.which("dpkg-deb"):
+for invalid in (incorrect, numeric):
     refuses("inventory mismatch", lambda: release.verify_bundle(
-        incorrect, trust, source, "1.2.3", package["sha256"], profile="fixture"))
+        invalid, trust, source, "1.2.3", package["sha256"], profile="fixture"))
 expected_plan = dict(source=source, nextVersion="1.2.3")
 assert verify(expected_plan=expected_plan)["predicate"]["source"] == source
 refuses("reviewed history", lambda: verify(expected_plan=dict(expected_plan, changelog="different")))
@@ -356,7 +357,7 @@ print("Seeded clean source admitted; unsigned fixture; subprocess argv=" + json.
   for (const line of receipt.trim().split('\n')) t.diagnostic(line);
 });
 
-test('publication stays denied without a configured human-approved route', (t) => {
+test('history review requires a successful target build and cannot authorize publication', (t) => {
   const cwd = fixture(t);
   const script = join(scripts, 'release_candidate.py');
   const handoff = ok(cwd, 'python3', [

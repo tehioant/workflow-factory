@@ -181,6 +181,9 @@ def verify_bundle(bundle, signers, source, version, sha256, *, profile=PROFILE, 
         "SPDX-2.3", SCOPE, name, version, [{"algorithm": "SHA256", "checksumValue": sha256}]
     ):
         raise ValueError("SBOM does not describe the reviewed package")
+    # Python treats 1 as equal to True; SPDX requires a JSON boolean.
+    if deb.get("filesAnalyzed") is not True:
+        raise ValueError("Debian inventory mismatch: filesAnalyzed")
     measured, control = inspect_deb(bundle / name, dict(name=name, sha256=sha256))
     # Document namespace and creation time change on each independent inventory.
     for key in ("packages", "files", "relationships"):
