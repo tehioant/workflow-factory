@@ -1,0 +1,24 @@
+name: Propose documentation repairs
+on:
+  schedule:
+    - cron: '41 6 * * 2'
+permissions:
+  contents: read
+concurrency: documentation-repair
+jobs:
+  propose:
+    if: github.repository == 'tehioant/workflow-factory' && vars.ENABLE_DOC_REPAIR == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    environment: documentation-repair
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .node-version
+      - run: node scripts/doc-repair.mjs --propose
+        env:
+          REPAIR_TOKEN: ${{ secrets.REPAIR_TOKEN }}
