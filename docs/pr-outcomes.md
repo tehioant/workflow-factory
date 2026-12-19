@@ -31,7 +31,18 @@ Offline check: `node --test --test-reporter=tap test/pr-outcomes.test.mjs`.
 
 After separate activation approval, on the first of each month at 08:17 UTC the
 same workflow requests current GitHub metadata via authenticated GraphQL queries.
-It requires a private repository for reporting. Only repository readers should
+The hosted schedule is skipped unless the repository is private and the
+`ENABLE_MONTHLY_OUTCOMES` variable is `true`. For this public repository, use
+a restricted local scheduler on the first day of each month. Run the following
+in a new private directory with pinned Node and authenticated GitHub CLI:
+
+```sh
+umask 077
+node "$CHECKOUT/scripts/pr-outcomes.mjs" local
+```
+
+This produces `pr-outcomes.json` without overwriting existing results. Retain
+it privately with the review record. No repository visibility change is needed. Only repository readers should
 have access to the `pr-outcomes-<run>-<attempt>` artifact (requested retention:
 45 days). Confirm access and retention before enabling it. Do not copy the report
 into public issues, logs or source control. The job writes no labels, comments or
@@ -42,7 +53,7 @@ text or logs are included in the report. A failed API read is not a zero result.
   or merged PRs targeting `main` with GitHub User authors (exclude bots and
   unavailable identities), latest closure first, larger PR number first on ties.
   Each number occurs once. Metadata reflects collection time, not an immutable
-  historical snapshot. Missing, invalid or conflicting disclosures are `unknown`,
+  historical snapshot. A historical tagged, explicit AI declaration with inline context counts for attribution only, not current compliance. Missing or conflicting declarations are `unknown`,
   never `none`. Do not infer authorship from branch names.
 - For each authorship group, read `merged / closed` as acceptance and
   `rework / closed` as observed follow-up. Zero denominator means unavailable.

@@ -9,7 +9,9 @@
 
 ## AI assistance and risk
 
-AI-Assistance: <!-- Fill in none, assisted, or agent-authored. For substantive AI drafting, apply agent-assisted (not ready-for-agent), and name the affected parts and what the human verified. -->
+AI-Assistance: <!-- none, assisted, or agent-authored. For the latter two, apply agent-assisted and fill both fields below. -->
+Affected scope: <!-- What the agent changed -->
+Human verification: <!-- What the human checked -->
 
 Risk: <!-- Routine or elevated. For elevated changes, name the affected boundary, user impact, rollback/recovery limit and reviewer or outstanding review. -->
 

@@ -17,6 +17,7 @@ concurrency:
 
 jobs:
   metadata:
+    if: github.event_name == 'pull_request_target' || (github.event.repository.private && vars.ENABLE_MONTHLY_OUTCOMES == 'true')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -38,9 +39,6 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.number }}
         run: node scripts/pr-outcomes.mjs
-      - name: Require restricted artifact access
-        if: github.event_name == 'schedule' && !github.event.repository.private
-        run: exit 1
       - name: Compute monthly outcomes
         if: github.event_name == 'schedule' && github.event.repository.private
         env:

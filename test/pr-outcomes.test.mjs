@@ -64,6 +64,14 @@ test('monthly window counts unique eligible closures and linked post-review chan
       : page([{ commit: { oid: 'old', committedDate: '2026-03-10T00:00:00Z' } }], 'next') } };
   };
   const result = await monthlyReport(read, cutoff);
+  const historical = await monthlyReport(async (query, vars) => {
+    const page = await read(query, vars);
+    if (vars.number === 21 && query.startsWith('query Evidence')) {
+      page.pullRequest.body = 'AI-Assistance: agent-authored. Drafted docs.';
+    }
+    return page;
+  }, cutoff);
+  assert.equal(historical.totals['agent-authored'].merged, 1);
   assert.equal(result?.cutoff, cutoff);
   assert.deepEqual(result.rows.map(row => row.number), [...Array.from({ length: 19 }, (_, i) => 21 - i), 1]);
   assert.deepEqual(result.rows[0].rework, { review: review.url, commit: correction.url });

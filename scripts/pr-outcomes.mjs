@@ -122,6 +122,18 @@ async function reworkEvidence(read, { number, closedAt }, reviews) {
   return null;
 }
 
+// Historical PRs predate the separate scope/verification fields. Attribution is
+// not proof that the PR would pass today's stricter disclosure check.
+function attribution(pr) {
+  const lines = visibleLines(pr.body).filter(line => /^AI-Assistance\s*:/i.test(line));
+  if (lines.length === 1 && !pr.labels.pageInfo.hasNextPage &&
+      pr.labels.nodes.some(label => label.name.toLowerCase() === 'agent-assisted')) {
+    const kind = /^AI-Assistance:\s*(assisted|agent-authored)(?:[.\s]|$)/.exec(lines[0])?.[1];
+    if (kind && !/\b(?:none|assisted|agent-authored)\b/i.test(lines[0].split(kind).slice(1).join(kind))) return kind;
+  }
+  return disclosure(pr).kind ?? 'unknown';
+}
+
 async function outcome(read, pr) {
   const { number, url, closedAt, merged } = pr;
   const requests = [];
@@ -130,7 +142,7 @@ async function outcome(read, pr) {
   do {
     const { pullRequest } = await read(evidence, { number, cursor });
     if (pullRequest.closedAt !== closedAt) throw new Error('Closure changed');
-    authorship = disclosure(pullRequest).kind ?? 'unknown';
+    authorship = attribution(pullRequest);
     requests.push(...pullRequest.reviews.nodes.filter(review => review.author?.__typename === 'User' &&
       review.state === 'CHANGES_REQUESTED' && review.commit && review.submittedAt));
     cursor = next(pullRequest.reviews);
@@ -154,6 +166,17 @@ export async function monthlyReport(read, cutoff) {
   return { cutoff, totals, rows };
 }
 
+// Read-only local collection: let gh own the credential, never export it.
+async function localGithub(query, variables) {
+  const { execFileSync } = await import('node:child_process');
+  const input = JSON.stringify({ query, variables: { owner: 'tehioant', name: 'workflow-factory', ...variables } });
+  const response = execFileSync('gh', ['api', '--hostname', 'github.com', 'graphql', '--input', '-'],
+    { input, stdio: ['pipe', 'pipe', 'pipe'], timeout: 30000 });
+  const { data, errors } = JSON.parse(response);
+  if (errors?.length || !data.repository) throw new Error('Incomplete response');
+  return data.repository;
+}
+
 async function github(query, variables) {
   const [owner, name] = process.env.GITHUB_REPOSITORY.split('/');
   const token = process.env.GITHUB_TOKEN;
@@ -171,8 +194,9 @@ async function github(query, variables) {
 
 if (import.meta.main) {
   try {
-    if (process.argv[2] === 'monthly') {
-      const report = await monthlyReport(github, new Date().toISOString());
+    if (['monthly', 'local'].includes(process.argv[2])) {
+      const read = process.argv[2] === 'local' ? localGithub : github;
+      const report = await monthlyReport(read, new Date().toISOString());
       const { writeFileSync } = await import('node:fs');
       writeFileSync('pr-outcomes.json', JSON.stringify(report, null, 2) + '\n', { flag: 'wx', mode: 0o600 });
     } else {
