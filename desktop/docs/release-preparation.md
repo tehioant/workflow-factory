@@ -15,6 +15,20 @@ python3 -B scripts/release_plan.py --base "$BASE_COMMIT" --head "$CANDIDATE_COMM
 Use the reviewed previous release's full commit and stable SemVer, or a separately agreed bootstrap pair if nothing has been released. The script does not infer a baseline from tags, package versions, or a remote. The base must be on the full candidate's first-parent history. Commit messages in that range are listed oldest first. `!` on a Conventional Commit subject or a body line starting `BREAKING CHANGE:`/`BREAKING-CHANGE:` yields a major bump (also before 1.0); `feat` yields minor; `fix`/`perf` yield patch. The largest bump wins. Other commits are listed without forcing a release. Side-parent commits do not count independently; the first-parent merge or squash message must surface their release impact. Reverts do not cancel earlier bumps automatically. No release-producing change yields `nextVersion: null`.
 
 The JSON includes `changelog`, reviewable changes and the exact candidate commit/tree. The command does not change versions or tags for you. Review notes and commit the required version synchronization as a non-bumping preparation change under the package owners' policy. Re-run the plan on that exact commit before review. No version or changelog is written into the checkout by planning.
+
+## Inspect an existing archive without a build
+
+```sh
+python3 -B scripts/release_candidate.py inventory "$ARCHIVE" --sha256 "$REVIEWED_PACKAGE_SHA256"
+```
+
+This streams the Debian payload with `dpkg-deb` and prints unsigned SPDX JSON.
+It neither installs the package nor associates an old archive with a checkout.
+Use an independently obtained archive digest. To check inventory repeatability,
+compare `packages`, `files` and `relationships` from two measurements of the same
+bytes. The creation time and document namespace vary. This does **not** prove
+that a second native build produces identical bytes.
+
 ## Build and inventory the exact Debian candidate
 
 The wired path supports only native **Ubuntu 24.04 x86_64**. Use a disposable clean checkout at the reviewed candidate with the [pinned Node/npm, Rust and locked dependencies](checks.md#toolchain-and-installs) and [native prerequisites and pre-package checks](distribution.md#build-explicitly-on-a-native-host). Do not use a checkout with unreviewed ignored inputs, custom runner/compilation overrides, signing credentials or build hooks. Use a provisioned offline builder with required dependencies cached; Cargo and npm are requested to run offline, not sandboxed. Do not select or dispatch hosted CI from this procedure. The helper is an explicit native build command, not part of routine CI.
@@ -50,6 +64,21 @@ python3 -B scripts/release_candidate.py verify --bundle "$LOCAL_BUNDLE" \
 ```
 
 Verification requires independently reviewed pins and checks the detached signature, actual package bytes and each bound sidecar. Keep the bundle local and unmodified during review and verification. An ephemeral key demonstrates the method only; it is not an enrolled release signer and must not enter the release trust store.
+
+Verification now needs `dpkg-deb` and remeasures the archive. A valid signature
+on a mismatched file inventory is rejected. Keep the trust file independent.
+
+## Prepare a local review handoff
+
+For history review, add **both** `--base "$BASE_COMMIT"` and
+`--previous-version "$BASE_VERSION"` to the verification command above in a
+trusted checkout with full history. Use the reviewed previous release, not an
+inferred tag. The verifier regenerates the entire plan, including the changelog,
+and compares it with the signed sidecar. A successful Debian target build is
+required. On success stdout is a JSON review packet with the plan, package digest,
+sidecar digests and `publication: disabled`. Check the exit status before using it.
+The packet is a summary, not a signature, an approval or a publication token.
+The reviewer must verify the original bundle against independently supplied pins.
 
 ## Publication stays closed
 
