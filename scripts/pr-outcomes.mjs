@@ -30,12 +30,12 @@ function disclosure({ body, labels }) {
     const value = pattern.exec(line)?.[1].match(/[\p{L}\p{N}](?:.*[\p{L}\p{N}])?/u)?.[0];
     return value && !/^(?:tbd|todo|n\/?a|none|pending|fill in.*)$/i.test(value);
   });
-  const aiScope = filled(/^(?:AI scope:|AI (?:drafted|wrote|revised|implemented) )(.+)$/i);
+  const aiScope = filled(/^(?:(?:AI|Affected) scope:|AI (?:drafted|wrote|revised|implemented) )(.+)$/i);
   if (kind === 'none') {
     return tagged || aiScope ? { error: 'AI scope or agent-assisted conflicts with none.' } : { kind };
   }
   if (!tagged) return { error: 'Apply the agent-assisted label.' };
-  if (!aiScope && !filled(/^(?:Affected scope|Scope):(.+)$/i)) {
+  if (!aiScope && !filled(/^Scope:(.+)$/i)) {
     return { error: 'Describe Affected scope: on a separate line.' };
   }
   if (!filled(/^(?:Human verification:|(?:Human|I) (?:verified|checked|tested|ran) )(.+)$/i)) {
@@ -173,7 +173,7 @@ async function github(query, variables) {
   const [owner, name] = repo.split('/');
   const input = JSON.stringify({ query, variables: { owner, name, ...variables } });
   const response = execFileSync('gh', ['api', '--hostname', 'github.com', 'graphql', '--input', '-'],
-    { input, stdio: ['pipe', 'pipe', 'pipe'], timeout: 30000 });
+    { input, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], timeout: 30000 });
   const { data, errors } = JSON.parse(response);
   if (errors?.length || !data.repository) throw new Error('Incomplete response');
   return data.repository;

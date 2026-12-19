@@ -24,6 +24,17 @@ export function compare(current, previous) {
   return { baseline: 'matched', lost: keys.filter(key => previous.signals[key] && !current.signals[key]) };
 }
 
+export function assess(current, file, read = readFileSync) {
+  if (!file) return compare(current);
+  try {
+    const prior = JSON.parse(read(file, 'utf8'));
+    if (!/^[a-f0-9]{40}$/.test(prior.commit) || !prior.definitions || !prior.signals) throw Error('Missing evidence');
+    return compare(current, prior);
+  } catch {
+    return { baseline: 'invalid', lost: [] };
+  }
+}
+
 if (import.meta.main) {
   const git = (...args) => execFileSync('git', args, { encoding: 'utf8' });
   const commit = git('rev-parse', 'HEAD').trim();
@@ -34,10 +45,9 @@ if (import.meta.main) {
     signals[key] = markers.every(marker => source.includes(marker));
   }
   const current = { commit, definitions, signals };
-  const previous = process.argv[2] && JSON.parse(readFileSync(process.argv[2], 'utf8'));
-  const result = compare(current, previous);
+  const result = assess(current, process.argv[2]);
   console.log(JSON.stringify({ ...current, ...result }, null, 2));
   console.error(`Readiness markers only. Baseline: ${result.baseline}`);
   for (const name of result.lost) console.error(`Lost guard: ${name}`);
-  if (result.lost.length) process.exitCode = 1;
+  if (result.baseline === 'invalid' || result.lost.length) process.exitCode = 1;
 }

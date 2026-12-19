@@ -19,6 +19,7 @@ test('PR edits and label changes recheck only visible disclosure and return safe
   assert.match(await check('AI-Assistance: assisted\nAffected scope: [TODO]\nHuman verification: checked tests'), /scope/);
   assert.equal(await check('AI-Assistance: agent-authored' + details), null);
   assert.equal(await check('AI-Assistance: none', labels()), null);
+  assert.match(await check('AI-Assistance: none\nAffected scope: AI wrote parser', labels()), /conflict/);
   assert.match(await check(body, labels('ready-for-agent')), /agent-assisted/);
   assert.match(await check('AI-Assistance: none'), /conflict/);
   assert.match(await check(body + '\nAI-Assistance: none'), /conflict/);

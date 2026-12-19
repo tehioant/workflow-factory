@@ -36,7 +36,7 @@ if (import.meta.main) {
   try {
     agentStop(JSON.parse(readFileSync(0, 'utf8')));
   } catch (error) {
-    console.error('Offline check failed or unavailable. Fix and retry:', error.message.split('\n')[0]);
+    console.error('Offline check failed or unavailable. Fix and retry:', error instanceof Error ? error.message.split('\n')[0] : 'Unknown error');
     process.exitCode = 2;
   }
 }
