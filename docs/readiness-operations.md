@@ -26,7 +26,7 @@ The Tuesday job considers the last 20 first-parent changes, or available
 history if shorter. Only unique identical Git blobs moving between regular
 Markdown files under `docs/` and `desktop/docs/` qualify. No instruction-file
 edits, changed targets, absolute URLs or bulk rewrite. A simple relative inline
-link is proposed, not automatically merged. Review context and anchors in the PR.
+link before the first possible code fence is proposed, not automatically merged. Review context and anchors in the PR.
 
 After approval only, restrict the `documentation-repair` environment to protected
 main. Provide `REPAIR_TOKEN` there for a dedicated repository-scoped bot allowed

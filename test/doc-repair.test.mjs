@@ -12,6 +12,8 @@ test('only unique documentation moves can produce one review request', async () 
   assert.equal(repair(before, new Map([...after, ['docs/copy.md', 'old']]), () => text), null);
   assert.equal(repair(before, after, () => 'unchanged'), null);
   for (const example of ['<!-- [example](old.md) -->', '<!--\n[example](old.md)\n-->',
+    '- Example\n    ```md\n  [example](old.md)\n    ```',
+    '1. ~~~md\n   [example](old.md)\n   ~~~',
     '\\[example](old.md)', '```md\n```example\n[link](old.md)\n```']) {
     assert.equal(repair(before, after, () => example), null);
   }

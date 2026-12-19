@@ -26,15 +26,11 @@ export function repair(before, after, read) {
     if (content.includes('<!--')) continue;
     const lines = content.split('\n');
     const dir = path.dirname(file);
-    let fence;
     for (const [i, line] of lines.entries()) {
-      if (fence) {
-        if (fence.test(line)) fence = undefined;
-        continue;
-      }
-      const marker = line.match(/^ {0,3}(`{3,}|~{3,})/)?.[1];
-      if (marker) fence = new RegExp(`^ {0,3}${marker[0]}{${marker.length},}\\s*$`);
-      if (fence || /^(?:    |\t|>)/.test(line) || line.includes('`') || line.includes('\\')) continue;
+      // Restrict edits to prose before the first possible fence. Nested list
+      // and quote indentation makes guessing the corresponding close unsafe.
+      if (/`{3,}|~{3,}/.test(line)) break;
+      if (/^(?:    |\t|>)/.test(line) || line.includes('`') || line.includes('\\')) continue;
       for (const link of line.matchAll(/(?<!!)\[[^\]]+\]\((?!\/)([\w./-]+\.md)(#[\w-]+)?\)/g)) {
         const to = renamed.get(path.join(dir, link[1]));
         if (!to || to === file) continue;
