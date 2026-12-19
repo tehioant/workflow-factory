@@ -1,0 +1,14 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node scripts/agent-stop.mjs || { echo \"Workflow Factory Stop check blocked or unavailable\" >&2; exit 2; }"
+          }
+        ]
+      }
+    ]
+  }
+}

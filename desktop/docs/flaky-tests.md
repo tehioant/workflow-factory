@@ -26,7 +26,7 @@ node scripts/flaky-tests.mjs "$archive/first.json" "$archive/next.json"
 
 The first two commands only GET metadata and logs; they write new snapshots,
 not raw logs. The last command merges observations in memory and works offline.
-Keep non-overlapping snapshots **per workspace** (`root` or `frontend`). Reuse
+Keep non-overlapping snapshots **per workspace** (`root`, `frontend` or `rust`). Reuse
 saved snapshots instead of re-downloading or rerunning a job. Do not mix in
 coverage or packaging results. Keep archives private. Before investigating,
 confirm the jobs used standard verification settings without overrides. The
@@ -34,8 +34,8 @@ collector requires an exact match for the logged verify command, shell and
 environment (including the older macOS conditional on Ubuntu). Unlogged
 runner state cannot be verified from these logs.
 
-The importer reads the checkout printed by Actions (including PR merge refs),
-resolves its tree through GitHub and parses literal registrations from local
+The importer reads the checkout printed by Actions (including PR merge refs).
+For Node it resolves the tree through GitHub and parses literal registrations from local
 Git objects without running historical code. It requires the standard Ubuntu
 x64 job, image, Node/npm versions and matching, complete TAP for that workspace.
 Cancelled, skipped and timed-out jobs are excluded. Earlier jobs carried into
@@ -45,8 +45,25 @@ the same log under two IDs. For example, job 150377942848 carried 150369215900
 forward and is **not** a new observation. The example's two Canvas failures
 on 150796941822 have no matching pass at the same checkout: insufficient history.
 
-Rust remains manual: successful CI output omits harness-to-case bindings and
-cannot prove the effective compiler. Never infer them from current pins.
+### Rust evidence for #79
+
+For independently authorized existing jobs, use `node scripts/collect-flakes.mjs rust "$archive/rust.json" "$job_a" "$job_b"` with the executed job IDs.
+The canonical runner prints `Rust bindings:` before libtest output, including
+on a test failure. It matches Cargo’s ordered executable announcements against
+compiled targets and their `--list` names, not against source guesses. The
+importer checks each complete block and its totals against that inventory.
+Cargo can stop at the first failing harness; subsequent cases get no result.
+Identical names in different targets stay separate.
+
+The runner probes `rustc` and `cargo` in the desktop workspace and declines
+attribution for compiler overrides, wrappers or Cargo configuration files.
+The comparison includes Node/npm versions and a digest of sorted Rust IDs,
+`RUSTFLAGS`, `CARGO_ENCODED_RUSTFLAGS`, `RUST_TEST_THREADS`, `RUST_TEST_NOCAPTURE`,
+`CARGO_BUILD_TARGET` and `NODE_OPTIONS`, not their raw values. This does not
+prove full environment equivalence. Older logs without bindings or unavailable
+probes produce an excluded record with `missing: Rust bindings or toolchain`.
+Do not fill gaps from current pins or rerun to collect evidence. Use the same
+saved report and #79 triage below; a mixed pair is only a suspicion.
 
 ## Prepare one workspace manually
 

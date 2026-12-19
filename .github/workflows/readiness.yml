@@ -1,0 +1,41 @@
+name: Weekly readiness markers
+on:
+  schedule:
+    - cron: '21 6 * * 1'
+permissions:
+  actions: read
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .node-version
+      - name: Locate last successful scheduled sample
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/readiness.yml/runs?branch=main&event=schedule&status=success&per_page=1" --jq '.workflow_runs[0].id // empty')
+          if [ -n "$run" ]; then
+            gh run download "$run" -n readiness -D "$RUNNER_TEMP/previous"
+            test -s "$RUNNER_TEMP/previous/readiness.json"
+          fi
+      - name: Compare with retained evidence
+        if: always() && !cancelled()
+        run: |
+          prior="$RUNNER_TEMP/previous/readiness.json"
+          if [ -s "$prior" ]; then set -- "$prior"; fi
+          node scripts/readiness.mjs "$@" > "$RUNNER_TEMP/readiness.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always() && !cancelled()
+        with:
+          name: readiness
+          path: ${{ runner.temp }}/readiness.json
+          if-no-files-found: error
+          retention-days: 90

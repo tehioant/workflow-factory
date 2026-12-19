@@ -2,7 +2,11 @@
 
 [Distribution policy](distribution.md) (#38) still applies: no public binary upload, signing purchases, Developer ID setup, or notarization. This procedure prepares evidence locally. It does not create tags, release records or uploads, and never treats a signature as permission to publish.
 
-For focused checks, run `node --test --test-reporter=tap test/release.test.mjs` at the repository root. Tests use synthetic Git history, temporary fixture keys and a mocked Tauri build. With `dpkg-deb` present they inventory a real inert package without installing it. Without it only a synthetic tar payload and signature bindings are checked. Neither path signs a product.
+For the mocked review and publication boundary only, run
+`node --test --test-reporter=tap --test-name-pattern="^history review" test/release.test.mjs`
+from the repository root with the pinned Node. This selection substitutes history,
+OpenSSH, the Debian reader, approval authority and GitHub. It does not execute
+the separate build or fixture-signing checks or establish product trust.
 
 ## Plan from reviewed commits
 
@@ -70,16 +74,71 @@ on a mismatched file inventory is rejected. Keep the trust file independent.
 
 ## Prepare a local review handoff
 
-For history review, add **both** `--base "$BASE_COMMIT"` and
-`--previous-version "$BASE_VERSION"` to the verification command above in a
-trusted checkout with full history. Use the reviewed previous release, not an
-inferred tag. The verifier regenerates the entire plan, including the changelog,
-and compares it with the signed sidecar. A successful Debian target build is
-required. On success stdout is a JSON review packet with the plan, package digest,
-sidecar digests and `publication: disabled`. Check the exit status before using it.
-The packet is a summary, not a signature, an approval or a publication token.
-The reviewer must verify the original bundle against independently supplied pins.
+For a review packet, use a trusted checkout with full history:
+
+```sh
+python3 -B scripts/release_candidate.py verify --bundle "$LOCAL_BUNDLE" \
+--allowed-signers "$TRUSTED_ALLOWED_SIGNERS" \
+--commit "$REVIEWED_COMMIT" --tree "$REVIEWED_TREE" \
+--version "$REVIEWED_VERSION" --sha256 "$REVIEWED_PACKAGE_SHA256" \
+--base "$BASE_COMMIT" --previous-version "$BASE_VERSION" \
+--trust-sha256 "$APPROVED_SIGNERS_SHA256" \
+--sbom-sha256 "$REVIEWED_SPDX_SHA256" \
+--provenance-sha256 "$REVIEWED_STATEMENT_SHA256"
+```
+
+Use a separately reviewed baseline, not an inferred tag. The signer policy owner
+must supply the digest of the dedicated allowed-signers file outside both checkout
+and bundle. Obtain the other pins from the independent build review, **not** by
+hashing the incoming bundle. Review the full statement including the builder's
+OS, tools, locked invocation, settings and log. The statement pin covers those
+exact claims; it cannot establish that the builder told the truth.
+
+The verifier snapshots one package and its evidence, regenerates the entire plan,
+checks the successful target invocation, signature and sidecars, and remeasures
+the SPDX inventory. Retain the successful exit and JSON packet (history, build,
+signer policy digest and all file digests) with the original signed evidence in
+restricted storage. The packet says `publication: disabled`; it is not an approval.
+Verification without history is a local binding check only. No real candidate,
+trusted product signature or distribution receipt has been obtained.
 
 ## Publication stays closed
 
-`release_candidate.py publish` always fails. No dispatch workflow, destination, credentials, signing service or upload route is configured by these tools. A future release needs a separately approved fixed destination and payload, protected ref, independent human review of the exact source and artifact hashes, and verified prevention of self-approval and bypass. No environment variable or successful signature grants that authority.
+`release_candidate.py publish` always fails. No workflow, credentials, signing
+service, transport or approval authority is installed. No flag, environment
+variable, fixture or successful signature enables publication. Changing #38's
+local-only policy, approving a channel and qualifying an independent human gate
+are separate prerequisites. Until then **do not connect the adapter**.
+
+`scripts/release_publish.py` defines the host contract for just
+`tehioant/workflow-factory` GitHub Releases. It repeats pinned verification from
+the original inputs and uses only the verified snapshot. The proposed release
+uses a pre-existing protected lightweight `v<version>` tag at the reviewed
+commit, history-derived notes and all six files, **including build.log**. Reject
+any candidate containing private paths, credentials or sensitive logs before
+approval. The manifest maps original names to GitHub-safe names (replace each
+character outside ASCII letters, digits, dot, underscore and hyphen with `-`);
+restore original names for offline verification. The trust file is never uploaded.
+
+A separately trusted host, not candidate code or a supplied JSON document, must:
+
+- Provide authenticated `authority.lookup(repository, tag)` returning current
+  effective source and tag protection, no bypass, positive stable requester,
+  author and independent human reviewer IDs, and explicit approval of the exact
+  `repository`, `release`, `review` and `uploadNames` manifest. Independently
+  validate reviewer eligibility, signer enrollment, source ownership, freshness,
+  revocation and exclusive release control. Enforce these at the write boundary.
+- Implement `authority.reserve(repository, tag, manifest)` as an atomic durable
+  one-shot grant, checking that approval again and excluding any existing draft
+  or prior attempt for this destination and tag. Never reset it automatically.
+- Supply authenticated REST `request(method, url, ...)` for the fixed GitHub API
+  and uploads hosts. Return parsed JSON or downloaded bytes, `None` only for
+  confirmed release absence by tag; send `data` as octet-stream. Fail closed on
+  access errors or incomplete reads. Never forward credentials across redirects
+  or retry writes. Raise `UncertainWrite` for ambiguous mutation outcomes.
+
+The adapter checks the draft and downloads every asset before making it public.
+On uncertainty or replay it reconciles by exact tag, commit, release metadata,
+asset set and downloaded SHA-256 values. A partial draft, conflict or missing
+readback requires manual investigation; do not retry mutations. Retain the
+matching public readback with the approved manifest before claiming distribution.

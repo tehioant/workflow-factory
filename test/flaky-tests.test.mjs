@@ -230,6 +230,72 @@ test('collection uses only the requested CI job, excluding cancelled evidence wi
   assert.deepEqual(calls, ['actions/jobs/20', 'actions/jobs/20/logs', 'actions/jobs/30']);
   assert.equal(report.excluded, 1);
   assert.throws(() => collect('root', ['31'], get, inventory), /carried/);
+
+  const binding = {
+    toolchain: 'rustc 1.99.1 cargo 1.99.1',
+    settings: 'd'.repeat(64),
+    targets: ['engine/lib', 'engine/test'].map((target) => ({ target, names: ['tests::same'] })),
+  };
+  const block = `running 1 test
+test tests::same ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s`;
+  const log = (info, last = block) =>
+    sample.replace('Rust 1 = 3', 'Rust 2 = 4').split('TAP version')[0] +
+    `Rust bindings: ${JSON.stringify(info)}\n${block}\n\n${last}\n`;
+  const red = log(
+    binding,
+    block
+      .replace('... ok', '... FAILED')
+      .replace('ok. 1 passed; 0 failed', 'FAILED. 0 passed; 1 failed'),
+  );
+  const rust = (text) =>
+    collect('rust', ['20', '30'], (path) => (path.endsWith('/logs') ? text : get(path)));
+  const {
+    records: [failure],
+    report: single,
+  } = rust(red);
+  assert.equal(single.excluded, 1);
+  assert.deepEqual(failure.cases, [
+    { id: 'engine/lib :: tests::same', outcome: 'pass' },
+    { id: 'engine/test :: tests::same', outcome: 'fail' },
+  ]);
+  const another = (info) =>
+    observation({ ...job, run_id: 11, id: 21, conclusion: 'success' }, log(info), 'rust');
+  const mixed = compare([failure, another(binding)]);
+  assert.deepEqual(
+    mixed.groups.map((group) => group.status),
+    ['consistent', 'suspected'],
+  );
+  assert.equal(mixed.triage[0].group, 1);
+  for (const change of [
+    { toolchain: 'rustc 1.99.2 cargo 1.99.1' },
+    { toolchain: 'rustc 1.99.1 cargo 1.99.2' },
+    { settings: 'e'.repeat(64) },
+  ])
+    assert.equal(compare([failure, another({ ...binding, ...change })]).history, 'insufficient');
+  for (const text of [sample, log(null), sample.split('Combined inventory:')[0]]) {
+    const gap = rust(text);
+    assert.equal(gap.report.history, 'insufficient');
+    assert.equal(gap.report.excluded, 2);
+    assert.equal(gap.records[0].missing, 'Rust bindings or toolchain');
+  }
+  for (const text of [
+    red.replace('engine/test', 'engine/lib'),
+    red.replace('engine/test', 'engine'),
+    red.replace('engine/test', 'bad :: name'),
+    red.replace('"engine/test"', '["engine/test"]'),
+    red + '\n' + block,
+    red.replace('... ok', '... ok\ntest result: FAILED. 1 passed; 1 failed;'),
+    red.replace('... ok', '... ok\ntest tests::same ... ok'),
+    red.replace('... ok', '... ok\ntest extra ... ignored'),
+    red.replace('running 1 test', 'running 3 tests'),
+    red.replace('... ok', '... FAILED'),
+    red.replace('test tests::same', 'test other'),
+    red.replace('0 ignored', '1 ignored'),
+    red + red.slice(red.indexOf('Rust bindings:')),
+  ])
+    assert.throws(() => rust(text), /Rust|Duplicate|Invalid case ID/);
   assert.equal(records[0].cases[0].outcome, 'fail');
   assert.throws(() => collect('root', ['20', '20'], get, inventory), /Duplicate/);
   assert.throws(() => collect('root', ['20/../../issues'], get, inventory), /job ID/);
