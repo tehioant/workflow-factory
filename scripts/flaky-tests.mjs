@@ -19,13 +19,18 @@ function validate(record) {
   requireField(record.checkout, /^[a-f0-9]{40}$/, 'checkout');
   requireField(record.workspace, /^(root|frontend|rust)$/, 'workspace');
   requireField(record.platform, /^\S+\/\S+$/, 'platform');
+  if (!Array.isArray(record.cases)) throw new Error('Invalid cases');
+  if (record.workspace === 'rust' && record.missing !== undefined) {
+    if (record.missing !== 'Rust bindings or toolchain' || record.cases.length)
+      throw new Error('Invalid Rust gap');
+    return;
+  }
   const tools =
     record.workspace === 'rust'
       ? /^rustc \d+\.\d+\.\d+ cargo \d+\.\d+\.\d+$/
       : /^node \d+\.\d+\.\d+ npm \d+\.\d+\.\d+$/;
   requireField(record.toolchain, tools, 'toolchain');
   requireField(record.options, /^\S+\/.+$/, 'options');
-  if (!Array.isArray(record.cases)) throw new Error('Invalid cases');
 }
 
 export function compare(records) {
@@ -47,10 +52,18 @@ export function compare(records) {
     claim(seen, `attempt ${attempt}`);
     claim(seen, `job ${job}`);
     claim(seen, `log ${record.logSha256}`);
+    if (workspace === 'rust' && record.missing) {
+      excluded++;
+      continue;
+    }
     digests.set(attempt, record.logSha256);
     const ids = new Set();
     for (const { id, outcome } of record.cases) {
-      requireField(id, /^\S+ :: \S.*$/, 'case ID');
+      const pattern =
+        workspace === 'rust'
+          ? /^[\p{XID_Continue}-]+\/[\w+-]+ :: [\p{XID_Continue}#]+(?:::[\p{XID_Continue}#]+)*$/u
+          : /^\S+ :: \S.*$/;
+      requireField(id, pattern, 'case ID');
       requireField(outcome, /^(pass|fail)$/, 'outcome');
       claim(ids, id);
       const identity = { checkout, workspace, platform, toolchain, options, id };

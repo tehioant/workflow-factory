@@ -39,6 +39,67 @@ function tapCases(block, ids, count) {
   return cases;
 }
 
+function counts(verify) {
+  return one(
+    verify,
+    /^Combined inventory: rootChecks (\d+) \+ frontend (\d+) \+ Rust (\d+) = \d+\/200$/gm,
+    'inventory',
+  );
+}
+
+function rustEvidence(verify, node, npm) {
+  const markers = [...verify.matchAll(/^Rust bindings: (.*)$/gm)];
+  assert(markers.length <= 1, 'Duplicate Rust bindings');
+  const [marker] = markers;
+  const binding = marker && JSON.parse(marker[1]);
+  if (!binding) return { missing: 'Rust bindings or toolchain', cases: [] };
+  const count = Number(counts(verify)[3]);
+  const { toolchain, settings, targets } = binding;
+  assert(Array.isArray(targets) && targets.length, 'Invalid Rust targets');
+  assert.match(settings, /^[a-f0-9]{64}$/, 'Invalid Rust settings');
+  const blocks = verify
+    .slice(marker.index)
+    .split(/(?=^running \d+ tests?$)/m)
+    .slice(1);
+  assert(blocks.length === targets.length, 'Incomplete Rust output');
+  const harnesses = new Set();
+  const cases = [];
+  let failed = false;
+  for (const [i, { target, names }] of targets.entries()) {
+    assert(typeof target === 'string' && !failed && !harnesses.has(target), 'Invalid Rust harness');
+    harnesses.add(target);
+    assert(Array.isArray(names), 'Invalid Rust names');
+    const pending = new Set(names);
+    const block = blocks[i];
+    const declared = Number(block.split(' ', 2)[1]);
+    assert(pending.size === names.length && declared === names.length, 'Invalid Rust inventory');
+    const summary = one(block, /^test result: .*$/gm, 'Rust summary');
+    const totals = summary[0].match(
+      /^test result: (ok|FAILED)\. (\d+) passed; (\d+) failed; 0 ignored; 0 measured; 0 filtered out; finished in [\d.]+s$/,
+    );
+    assert(totals, 'Invalid Rust summary');
+    let failures = 0;
+    for (const match of block.matchAll(/^test (\S+) \.\.\. (.*)$/gm)) {
+      const [, name, result] = match;
+      assert(['ok', 'FAILED'].includes(result), 'Incomplete Rust case');
+      assert(match.index < summary.index && pending.delete(name), 'Unknown or duplicate Rust case');
+      if (result === 'FAILED') failures++;
+      cases.push({ id: `${target} :: ${name}`, outcome: result === 'ok' ? 'pass' : 'fail' });
+    }
+    failed = failures > 0;
+    assert(
+      !pending.size &&
+        failed === (totals[1] === 'FAILED') &&
+        Number(totals[2]) === names.length - failures &&
+        Number(totals[3]) === failures,
+      'Inconsistent Rust summary',
+    );
+  }
+  // Cargo stops on the first failed harness. Never assign results to later targets.
+  assert(cases.length === count || (failed && cases.length < count), 'Incomplete Rust inventory');
+  return { toolchain, options: `verify/rust-stock-${settings} node ${node} npm ${npm}`, cases };
+}
+
 function verificationStep(text) {
   const start = one(text, /^npm run --no-if-present verify$/gm, 'verify command').index;
   const group = text.lastIndexOf('\n##[group]Run ', start);
@@ -87,11 +148,18 @@ export function observation(job, log, workspace, inventory) {
     'toolchain',
   );
   assert(setup.includes(`/opt/hostedtoolcache/node/${node}/x64\n`), 'Missing x64 Node setup');
-  const [, root, frontend] = one(
-    verify,
-    /^Combined inventory: rootChecks (\d+) \+ frontend (\d+) \+ Rust \d+ = \d+\/200$/gm,
-    'inventory',
-  );
+  const record = {
+    run: String(job.run_id),
+    attempt: String(job.run_attempt),
+    job: String(job.id),
+    logSha256: createHash('sha256').update(normalized).digest('hex'),
+    checkout,
+    workspace,
+    platform: `ubuntu-24.04-x64/${image}`,
+    conclusion: job.conclusion,
+  };
+  if (workspace === 'rust') return { ...record, ...rustEvidence(verify, node, npm) };
+  const [, root, frontend] = counts(verify);
   const blocks = verify.split(/^TAP version 13$/m);
   assert(blocks.length <= 3, 'Unexpected TAP blocks');
   const index = workspace === 'root' ? 1 : 2;
@@ -100,19 +168,7 @@ export function observation(job, log, workspace, inventory) {
     inventory(checkout, workspace),
     Number(index === 1 ? root : frontend),
   );
-  return {
-    run: String(job.run_id),
-    attempt: String(job.run_attempt),
-    job: String(job.id),
-    logSha256: createHash('sha256').update(normalized).digest('hex'),
-    checkout,
-    workspace,
-    platform: `ubuntu-24.04-x64/${image}`,
-    toolchain: `node ${node} npm ${npm}`,
-    options: 'verify/default',
-    conclusion: job.conclusion,
-    cases,
-  };
+  return { ...record, toolchain: `node ${node} npm ${npm}`, options: 'verify/default', cases };
 }
 
 function get(path) {
@@ -147,8 +203,8 @@ function registered(checkout, workspace) {
 
 export function collect(workspace, ids, read = get, inventory = registered) {
   assert(
-    ['root', 'frontend'].includes(workspace) && ids.length,
-    'Expected root or frontend and job IDs',
+    ['root', 'frontend', 'rust'].includes(workspace) && ids.length,
+    'Expected root, frontend or rust and job IDs',
   );
   assert(new Set(ids).size === ids.length, 'Duplicate job ID');
   const records = ids.map((id) => {
