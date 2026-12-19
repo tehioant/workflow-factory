@@ -1,7 +1,9 @@
 const repo = 'tehioant/workflow-factory';
+const repositoryId = '1439290566';
+const operatorId = '47829208';
 
 export async function assign({ operator, issue, updated, minutes }, read, claim) {
-  if (operator !== '47829208' || !/^[1-9]\d{0,8}$/.test(issue) || !/^(?:[1-9]|10)$/.test(minutes) ||
+  if (operator !== operatorId || !/^[1-9]\d{0,8}$/.test(issue) || !/^(?:[1-9]|10)$/.test(minutes) ||
       !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(updated)) {
     throw new Error('Assignment refused: check operator, issue, revision and 1–10 minute limit');
   }
@@ -12,7 +14,7 @@ export async function assign({ operator, issue, updated, minutes }, read, claim)
   }
   // Stable across workflow retries and budget changes. The worker must atomically
   // reserve this key and enforce its remaining budget before accepting work.
-  const key = `1439290566-${issue}-${updated.replace(/\D/g, '')}`;
+  const key = `${repositoryId}-${issue}-${updated.replace(/\D/g, '')}`;
   const receipt = await claim({ key, issue: Number(issue), updated, minutes: Number(minutes), mode: 'local-only' })
     .catch(() => null);
   if (receipt?.key !== key || !['accepted', 'started'].includes(receipt.state)) {
@@ -23,7 +25,7 @@ export async function assign({ operator, issue, updated, minutes }, read, claim)
 
 if (import.meta.main) {
   const env = process.env;
-  if (env.GITHUB_REPOSITORY !== repo || env.GITHUB_REPOSITORY_ID !== '1439290566' ||
+  if (env.GITHUB_REPOSITORY !== repo || env.GITHUB_REPOSITORY_ID !== repositoryId ||
       env.GITHUB_REF !== 'refs/heads/main' || env.GITHUB_EVENT_NAME !== 'workflow_dispatch' ||
       env.GITHUB_RUN_ATTEMPT !== '1' || env.GITHUB_ACTOR !== env.GITHUB_TRIGGERING_ACTOR ||
       !env.GH_TOKEN || !env.WORKER_TOKEN || !env.WORKER_ORIGIN) throw new Error('Dispatch disabled');
