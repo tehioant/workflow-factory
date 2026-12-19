@@ -1,12 +1,14 @@
 """Build and verify a local desktop release candidate; publication is disabled."""
 
 import argparse
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
 import platform
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tarfile
@@ -14,7 +16,7 @@ from tempfile import TemporaryDirectory
 
 # CLI use must not leave bytecode in the checkout (including when publication is refused).
 sys.dont_write_bytecode = True
-from release_evidence import PROFILE, digest_file, inspect_deb, verify_bundle, write_evidence
+from release_evidence import PROFILE, SIDECARS, digest_file, inspect_deb, verify_bundle, write_evidence
 from release_plan import OID, VERSION, add_plan_args, git, plan
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -112,26 +114,76 @@ def build_deb(root, out, release):
     return artifact
 
 
+def read_regular(path):
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, "rb") as stream:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise ValueError(f"Not a regular evidence file: {path.name}")
+        return stream.read()
+
+
+def review_candidate(args):
+    """Reverify a private snapshot; only these exact bytes can leave the handoff."""
+    pins = (args.trust_sha256, args.sbom_sha256, args.provenance_sha256)
+    if not all(pin and re.fullmatch(r"[0-9a-f]{64}", pin) for pin in pins):
+        raise ValueError("History review requires independent trust, SPDX and provenance SHA-256 pins")
+    expected = plan(ROOT, args.base, args.commit, args.previous_version)
+    source = dict(commit=args.commit, tree=args.tree)
+    if expected["source"] != source or not args.version or expected["nextVersion"] != args.version:
+        raise ValueError("Expected the exact reviewed release history")
+    bundle = args.bundle.resolve(strict=True)
+    signers = args.allowed_signers.resolve(strict=True)
+    if signers.is_relative_to(bundle) or signers.is_relative_to(ROOT):
+        raise ValueError("Trust must be independent of the bundle and checkout")
+    trust = read_regular(signers)
+    package, = bundle.glob("*.deb")
+    names = (*SIDECARS, package.name, "provenance.json", "provenance.json.sig")
+    assets = {name: read_regular(bundle / name) for name in names}
+    digests = {name: sha256(data).hexdigest() for name, data in assets.items()}
+    if (sha256(trust).hexdigest(), digests["sbom.spdx.json"], digests["provenance.json"]) != pins:
+        raise ValueError("Independent trust, SPDX or provenance checksum mismatch")
+    with TemporaryDirectory() as temp:
+        snapshot = Path(temp) / "bundle"
+        snapshot.mkdir()
+        allowed = Path(temp) / "allowed-signers"
+        allowed.write_bytes(trust)
+        for name, data in assets.items():
+            (snapshot / name).write_bytes(data)
+        statement = verify_bundle(snapshot, allowed, source, args.version, args.sha256, expected_plan=expected)
+    predicate = statement["predicate"]
+    build = predicate["build"]
+    if not isinstance(build, dict) or not isinstance(build.get("tools"), dict):
+        raise ValueError("Expected a successful build with recorded tool versions")
+    argv = build.get("argv")
+    tools = build["tools"]
+    versions = (tools.get(key) for key in ("node", "npm", "rustc", "cargo", "dpkg-deb", "tauri"))
+    if (type(build["exitCode"]) is not int or build["exitCode"] != 0 or build["target"] != TARGET
+            or build.get("cwd") != "desktop" or not isinstance(argv, list) or not argv
+            or not isinstance(argv[0], str) or not argv[0].endswith("/desktop/node_modules/.bin/tauri")
+            or argv[1:] != ["build", "--ci", "--bundles", "deb", "--target", TARGET, "--", "--locked"]
+            or not all(isinstance(value, str) and value.strip() for value in
+                       (build.get("os"), build.get("kernel"), *versions))):
+        raise ValueError("Expected a successful build for the Debian release target")
+    packet = dict(plan=expected, subject=statement["subject"], build=build, assets=digests,
+                  sidecarSha256=predicate["sidecarSha256"], trustSha256=args.trust_sha256,
+                  publication="disabled")
+    return packet, assets
+
+
 def verify_candidate(args):
     if not (OID.fullmatch(args.commit) and OID.fullmatch(args.tree) and VERSION.fullmatch(args.version)):
         raise ValueError("Expected explicit reviewed commit, tree and stable release version")
     if (args.base is None) != (args.previous_version is None):
         raise ValueError("Supply --base and --previous-version together for a history review")
-    expected = None
     if args.base is not None:
-        expected = plan(ROOT, args.base, args.commit, args.previous_version)
-    statement = verify_bundle(args.bundle, args.allowed_signers, dict(commit=args.commit, tree=args.tree),
-                              args.version, args.sha256, expected_plan=expected)
-    if expected is None:
+        packet, _ = review_candidate(args)
+        print(json.dumps(packet, indent=2, sort_keys=True))
+    else:
+        if any(pin is not None for pin in (args.trust_sha256, args.sbom_sha256, args.provenance_sha256)):
+            raise ValueError("Supply --base and --previous-version for pinned verification")
+        verify_bundle(args.bundle, args.allowed_signers, dict(commit=args.commit, tree=args.tree),
+                      args.version, args.sha256)
         print("Verified signature and checksum bindings; publication is disabled.")
-        return
-    predicate = statement["predicate"]
-    build = predicate["build"]
-    if type(build["exitCode"]) is not int or build["exitCode"] != 0 or build["target"] != TARGET:
-        raise ValueError("Expected a successful build for the Debian release target")
-    print(json.dumps(dict(plan=expected, subject=statement["subject"],
-                          sidecarSha256=predicate["sidecarSha256"], publication="disabled"),
-                     indent=2, sort_keys=True))
 
 
 def main():
@@ -145,6 +197,8 @@ def main():
     inventory.add_argument("--sha256", required=True)
     verify = commands.add_parser("verify", help="verify exact signed local evidence with a separate trust file")
     verify.add_argument("--base")
+    for flag in ("trust", "sbom", "provenance"):
+        verify.add_argument(f"--{flag}-sha256")
     verify.add_argument("--previous-version")
     verify.add_argument("--bundle", type=Path, required=True)
     verify.add_argument("--allowed-signers", type=Path, required=True)

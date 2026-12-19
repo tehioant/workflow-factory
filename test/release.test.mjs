@@ -366,39 +366,179 @@ test('history review requires a successful target build and cannot authorize pub
     String.raw`
 import sys
 from pathlib import Path
+from hashlib import sha256
+import json
+import subprocess
+from unittest import TestCase
 from unittest.mock import patch
 sys.path.insert(0, sys.argv[1])
 import release_candidate as cli
+import release_evidence as evidence
+import tempfile
+tempfile.tempdir = str(Path.cwd())
+
+check = TestCase()
 source = dict(commit="a" * 40, tree="b" * 40)
 release = dict(source=source, nextVersion="1.2.3", changelog="review these notes")
-sha = "c" * 64
-statement = dict(subject=[dict(name="toy.deb", digest=dict(sha256=sha))],
-                 predicate=dict(sidecarSha256={"plan.json": "d" * 64},
-                                build=dict(exitCode=0, target=cli.TARGET)))
+bundle = Path("bundle")
+bundle.mkdir()
+trust = Path("trust")
+trust.write_bytes(b"independent trust fixture")
+package = bundle / "toy.deb"
+package.write_bytes(b"inert package fixture")
+sha = sha256(package.read_bytes()).hexdigest()
+spdx = dict(spdxVersion="SPDX-2.3", comment=evidence.SCOPE, files=[{}], relationships=[],
+            packages=[dict(packageFileName=package.name, versionInfo="1.2.3", filesAnalyzed=True,
+                           checksums=[dict(algorithm="SHA256", checksumValue=sha)])])
+(bundle / "sbom.spdx.json").write_text(json.dumps(spdx))
+(bundle / "plan.json").write_text(json.dumps(release))
+(bundle / "build.log").write_bytes(b"log")
+(bundle / "provenance.json.sig").write_bytes(b"signature fixture")
+sides = {name: sha256((bundle / name).read_bytes()).hexdigest() for name in evidence.SIDECARS}
+build = dict(profile=evidence.PROFILE, exitCode=0, target=cli.TARGET, cwd="desktop",
+             tools={tool: "fixture" for tool in ("node", "npm", "rustc", "cargo", "dpkg-deb", "tauri")},
+             argv=["/build/desktop/node_modules/.bin/tauri", "build", "--ci", "--bundles", "deb",
+                   "--target", cli.TARGET, "--", "--locked"], os="Ubuntu 24.04", kernel="fixture")
+statement = dict(_type=evidence.STATEMENT, predicateType=evidence.PREDICATE,
+                 subject=[dict(name=package.name, digest=dict(sha256=sha))],
+                 predicate=dict(source=source, version="1.2.3", sbomScope=evidence.SCOPE,
+                                sidecarSha256=sides, build=build))
+provenance = bundle / "provenance.json"
+provenance.write_text(json.dumps(statement))
 sys.argv = ["release_candidate.py", "verify", "--bundle", "bundle", "--allowed-signers", "trust",
             "--commit", source["commit"], "--tree", source["tree"], "--version", "1.2.3", "--sha256", sha,
             "--base", "e" * 40, "--previous-version", "1.2.2"]
-with (patch.object(cli, "plan", return_value=release) as plan,
-      patch.object(cli, "verify_bundle", return_value=statement) as verify):
+with (patch.object(cli, "plan", autospec=True, return_value=release) as plan,
+      patch.object(evidence.subprocess, "run", autospec=True) as signature,
+      patch.object(evidence, "inspect_deb", autospec=True, return_value=(spdx, dict(Architecture="amd64")))):
+    with check.assertRaisesRegex(ValueError, "independent"):
+        cli.main()
+    plan.reset_mock()
+    signature.reset_mock()
+    sys.argv.extend(["--trust-sha256", sha256(trust.read_bytes()).hexdigest(),
+                     "--sbom-sha256", sides["sbom.spdx.json"],
+                     "--provenance-sha256", sha256(provenance.read_bytes()).hexdigest()])
     cli.main()
     plan.assert_called_once_with(cli.ROOT, "e" * 40, source["commit"], "1.2.2")
-    verify.assert_called_once_with(Path("bundle"), Path("trust"), source, "1.2.3", sha, expected_plan=release)
-    for change in (dict(exitCode=1), dict(exitCode=False), dict(target="wrong")):
-        with patch.dict(statement["predicate"]["build"], change):
-            try:
+    signature.assert_called_once()
+    assert signature.call_args.kwargs["input"] == provenance.read_bytes()
+    signature.side_effect = subprocess.CalledProcessError(1, "ssh-keygen")
+    with check.assertRaises(subprocess.CalledProcessError):
+        cli.main()
+    signature.side_effect = None
+    for path in (trust, package, provenance, *(bundle / name for name in sides)):
+        original = path.read_bytes()
+        path.write_bytes(original + b" ")
+        with check.assertRaisesRegex(ValueError, "checksum"):
+            cli.main()
+        path.write_bytes(original)
+    for change in (dict(exitCode=1), dict(exitCode=False), dict(target="wrong"), dict(tools={}), dict(argv=[])):
+        with patch.dict(build, change):
+            provenance.write_text(json.dumps(statement))
+            sys.argv[-1] = sha256(provenance.read_bytes()).hexdigest()
+            with check.assertRaisesRegex(ValueError, "successful build"):
                 cli.main()
-            except ValueError as error:
-                assert "successful build" in str(error)
-            else:
-                raise AssertionError("Unexpected handoff for an invalid build")
+for path in bundle.iterdir():
+    path.unlink()
+bundle.rmdir()
+trust.unlink()
+
+# Prepared handoff only; no signing, building or HTTP.
+from unittest.mock import Mock
+import release_publish as pub
+repo = "tehioant/workflow-factory"
+api = "https://api.github.com/repos/" + repo
+tag = "v1.2.3"
+notes = dict(tag_name=tag, target_commitish=source["commit"], name=tag,
+             body=release["changelog"], prerelease=False)
+assets = {"toy.deb": b"deb", "plan.json": b"notes"}
+hashes = {name: sha256(data).hexdigest() for name, data in assets.items()}
+packet = dict(plan=release, assets=hashes, trustSha256="a" * 64, publication="disabled")
+manifest = dict(repository=repo, release=notes, review=packet, uploadNames={name: name for name in assets})
+approval = dict(manifest=manifest, requester=1, author=2, reviewer=3, approved=True,
+                human=True, protectedSource=True, protectedTag=True, bypassAllowed=False)
+authority = Mock()
+authority.lookup.return_value = approval
+authority.reserve.return_value = True
+record = dict(notes, id=7, draft=False)
+by_tag = api + "/releases/tags/" + tag
+url = api + "/releases/7"
+listing = [dict(id=i, name=name, state="uploaded") for i, name in enumerate(assets, 1)]
+reads = {api + "/git/ref/tags/" + tag: dict(ref="refs/tags/" + tag, object=dict(type="commit", sha=source["commit"])),
+         url: dict(record, draft=True), url + "/assets?per_page=100": listing,
+         api + "/releases/assets/1": b"deb", api + "/releases/assets/2": b"notes"}
+public = Mock(side_effect=[None, record])
+writes = []
+def request(method, endpoint, *, json=None, data=None, accept=None):
+    if method == "GET":
+        if endpoint == by_tag:
+            return public()
+        if isinstance(reads[endpoint], bytes):
+            assert accept == "application/octet-stream"
+        return reads[endpoint]
+    writes.append((method, endpoint, json, data))
+    if endpoint == api + "/releases":
+        return dict(record, draft=True)
+    if method == "PATCH":
+        raise pub.UncertainWrite("response lost")
+    return listing[len(writes)-2]
+
+with patch.object(pub, "review_candidate", autospec=True, return_value=(packet, assets)) as verify:
+    args = object()
+    def publish():
+        return pub.publish(args, authority=authority, request=request)
+    with check.assertRaises(PermissionError):
+        pub.publish(args, request=request)
+    for change in (dict(reviewer=1), dict(reviewer=2), dict(bypassAllowed=True), dict(human=False),
+                   dict(protectedSource=False), dict(protectedTag=False), dict(approved=1),
+                   dict(manifest=dict(manifest, repository="other"))):
+        with patch.dict(approval, change), check.assertRaises(PermissionError):
+            publish()
+    with patch.dict(assets, {"toy.deb": b"changed"}), check.assertRaises(ValueError):
+        publish()
+    with patch.dict(reads[api + "/git/ref/tags/" + tag]["object"], sha="f" * 40), check.assertRaises(PermissionError):
+        publish()
+    assert not writes and not public.called
+    receipt = publish()
+    verify.assert_called_with(args)
+    authority.lookup.assert_called_with(repo, tag)
+    authority.reserve.assert_called_once_with(repo, tag, manifest)
+    assert receipt == dict(repository=repo, tag=tag, id=7, assets=hashes)
+    uploads = "https://uploads.github.com/repos/" + repo + "/releases/7/assets?name="
+    assert writes == [("POST", api + "/releases", dict(notes, draft=True), None),
+                      ("POST", uploads + "toy.deb", None, b"deb"),
+                      ("POST", uploads + "plan.json", None, b"notes"),
+                      ("PATCH", url, {"draft": False}, None)]
+    public.side_effect = None
+    public.return_value = record
+    assert publish() == receipt
+    with patch.dict(reads, {api + "/releases/assets/2": b"changed"}), check.assertRaises(ValueError):
+        publish()
+    with patch.dict(reads, {url + "/assets?per_page=100": listing[:1]}), check.assertRaises(ValueError):
+        publish()
+    with patch.dict(record, body="changed"), check.assertRaises(ValueError):
+        publish()
+    public.return_value = None
+    authority.reserve.return_value = False
+    with check.assertRaises(PermissionError):
+        publish()
+    assert len(writes) == 4
+    # Loss of authority after reservation must stop, even if an exact record appears.
+    public.side_effect = [None, record]
+    authority.reserve.return_value = True
+    authority.lookup.side_effect = [approval, None, approval]
+    with check.assertRaises(PermissionError):
+        publish()
+    assert len(writes) == 4
 `,
     scripts,
   ]);
   const review = JSON.parse(handoff);
   assert.equal(review.publication, 'disabled');
   assert.equal(review.plan.changelog, 'review these notes');
-  assert.equal(review.subject[0].digest.sha256, 'c'.repeat(64));
-  assert.equal(review.sidecarSha256['plan.json'], 'd'.repeat(64));
+  assert.equal(review.subject[0].digest.sha256, review.assets['toy.deb']);
+  assert.equal(review.sidecarSha256['plan.json'], review.assets['plan.json']);
+  assert.match(review.trustSha256, /^[0-9a-f]{64}$/);
   const denied = run(cwd, 'python3', ['-B', script, 'publish']);
   assert.notEqual(denied.status, 0);
   assert.equal(denied.stdout, '');
